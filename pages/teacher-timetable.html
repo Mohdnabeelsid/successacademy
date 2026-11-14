@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Timetable — SUCCESS Learning Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/variables.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+  .day-tab-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: var(--sp-4);
+  }
+  .day-tab-btn {
+    padding: 8px 16px;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--c-border);
+    background: var(--c-surface);
+    color: var(--c-text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all var(--dur-fast) ease;
+  }
+  .day-tab-btn:hover {
+    color: var(--c-primary);
+    border-color: var(--c-primary);
+  }
+  .day-tab-btn.active {
+    background: var(--c-primary);
+    color: #FFFFFF;
+    border-color: var(--c-primary);
+  }
+  .timetable-card-item {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    padding: 14px 18px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    transition: all var(--dur-fast) ease;
+  }
+  .timetable-card-item:hover {
+    border-color: var(--c-primary);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page-loader" id="page-loader"><div class="spinner spinner-dark"></div></div>
+
+<div class="app-shell">
+  <div id="sidebar-root"></div>
+
+  <main class="main" id="main-content" tabindex="-1">
+    <header class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 style="margin:0;">My Teaching Timetable</h1>
+          <p class="text-sm" id="branch-meta-label" style="color:var(--c-text-muted); margin:2px 0 0;">Weekly class sessions &amp; teaching periods</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="print-timetable-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Print Schedule
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Day Tabs Bar -->
+      <div class="day-tab-bar" id="day-tabs-bar">
+        <button type="button" class="day-tab-btn active" data-day="TODAY">📅 Today's Schedule (Enter Diary)</button>
+        <button type="button" class="day-tab-btn" data-day="ALL">Full Week</button>
+        <button type="button" class="day-tab-btn" data-day="Mon">Monday</button>
+        <button type="button" class="day-tab-btn" data-day="Tue">Tuesday</button>
+        <button type="button" class="day-tab-btn" data-day="Wed">Wednesday</button>
+        <button type="button" class="day-tab-btn" data-day="Thu">Thursday</button>
+        <button type="button" class="day-tab-btn" data-day="Fri">Friday</button>
+        <button type="button" class="day-tab-btn" data-day="Sat">Saturday</button>
+        <button type="button" class="day-tab-btn" data-day="Sun">Sunday</button>
+      </div>
+
+      <!-- Schedule Entries List Container -->
+      <div id="timetable-list-container">
+        <div style="text-align:center; padding:48px; color:var(--c-text-muted);">
+          Loading your teaching schedule...
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: RECORD CLASS DIARY (FROM TIMETABLE) -->
+<!-- ============================================================ -->
+<div class="modal-overlay" id="record-diary-modal" role="dialog" aria-modal="true" aria-labelledby="modal-diary-title">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-header">
+      <h3 id="modal-diary-title">Record Class Diary</h3>
+      <button type="button" class="btn-icon" id="close-diary-modal-btn" aria-label="Close modal">✕</button>
+    </div>
+    <form id="record-diary-form">
+      <div class="grid grid-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Date</label>
+          <input type="text" id="diary-date" readonly style="background:var(--surface-2); font-weight:700;">
+        </div>
+        <div class="field">
+          <label>Class &amp; Branch</label>
+          <input type="text" id="diary-class-branch" readonly style="background:var(--surface-2); font-weight:700;">
+          <input type="hidden" id="diary-class">
+          <input type="hidden" id="diary-branch">
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Subject</label>
+          <input type="text" id="diary-subject" readonly style="background:var(--surface-2); font-weight:700;">
+        </div>
+        <div class="field">
+          <label>Faculty</label>
+          <input type="text" id="diary-teacher-name" readonly style="background:var(--surface-2); font-weight:700;">
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Start Time (From Admin)</label>
+          <input type="text" id="diary-start-time" readonly style="background:var(--surface-2); font-weight:700;">
+        </div>
+        <div class="field">
+          <label for="diary-end-time">End Time <span style="color:var(--c-danger);">*</span></label>
+          <input type="time" id="diary-end-time" required>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:12px;">
+        <label for="diary-topic">Chapter / Topic Covered <span style="color:var(--c-danger);">*</span></label>
+        <input type="text" id="diary-topic" required placeholder="e.g. Chapter 4: Quadratic Equations - Formula Method">
+      </div>
+
+      <div class="field" style="margin-bottom:16px;">
+        <label for="diary-notes">Remarks / Teaching Notes</label>
+        <textarea id="diary-notes" rows="3" placeholder="e.g. Completed exercise 4.2; gave homework on problem 5 & 6; test scheduled for next session"></textarea>
+      </div>
+
+      <div class="modal-footer" style="padding-top:var(--sp-3); border-top:1px solid var(--c-border); display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-ghost" id="cancel-diary-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-diary-btn">Save Class Diary</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: SESSION ATTENDANCE (INLINE ROSTER) -->
+<!-- ============================================================ -->
+<div class="modal-overlay" id="session-attendance-modal" role="dialog" aria-modal="true" aria-labelledby="modal-att-title">
+  <div class="modal" style="max-width:680px; max-height:90vh; display:flex; flex-direction:column;">
+    <div class="modal-header" style="flex-shrink:0;">
+      <div>
+        <h3 id="modal-att-title" style="margin:0;">Mark Session Attendance</h3>
+        <p id="modal-att-subtitle" style="margin:4px 0 0; font-size:12px; color:var(--c-text-muted);">Class roster for this teaching period</p>
+      </div>
+      <button type="button" class="btn-icon" id="close-att-modal-btn" aria-label="Close modal">✕</button>
+    </div>
+
+    <div style="flex-shrink:0; padding:12px 0; border-bottom:1px solid var(--c-border); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="btn btn-secondary btn-xs" id="att-mark-all-present-btn">
+          ✓ Mark All Present
+        </button>
+        <span id="att-stats-label" style="font-size:12px; font-weight:700; color:var(--c-text-muted);">0 Students</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-xs" id="att-share-absentees-btn" style="color:#0FA15D; border-color:#0FA15D;">
+        📲 Share Absentees on WhatsApp
+      </button>
+    </div>
+
+    <div id="att-roster-container" style="flex:1; overflow-y:auto; padding:12px 0;">
+      <div style="text-align:center; padding:32px; color:var(--c-text-muted);">Loading session students...</div>
+    </div>
+
+    <div class="modal-footer" style="flex-shrink:0; padding-top:var(--sp-3); border-top:1px solid var(--c-border); display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn btn-ghost" id="cancel-att-btn">Cancel</button>
+      <button type="button" class="btn btn-primary" id="save-att-btn" style="background:#0FA15D; border-color:#0FA15D;">Save Attendance</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+<script type="module" src="../js/pages/teacher-timetable.js"></script>
+</body>
+</html>
+

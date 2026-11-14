@@ -230,6 +230,9 @@ const mockClient = {
             filters.push(r => r[col] === val);
             return builder;
           },
+          or: (clause) => {
+            return builder;
+          },
           in: (col, vals) => {
             filters.push(r => vals.includes(r[col]));
             return builder;

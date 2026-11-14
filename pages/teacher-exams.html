@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exams & Marks Entry — SUCCESS Learning Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/variables.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+  .exam-selector-bar {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    padding: 16px 20px;
+    margin-bottom: var(--sp-4);
+    display: flex;
+    gap: 14px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .mark-input {
+    width: 76px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-sm);
+  }
+  .grade-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .grade-a { background: rgba(16, 185, 129, 0.15); color: #059669; }
+  .grade-b { background: rgba(59, 130, 246, 0.15); color: #2563EB; }
+  .grade-c { background: rgba(245, 158, 11, 0.15); color: #D97706; }
+  .grade-d { background: rgba(239, 68, 68, 0.15); color: #DC2626; }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page-loader" id="page-loader"><div class="spinner spinner-dark"></div></div>
+
+<div class="app-shell">
+  <div id="sidebar-root"></div>
+
+  <main class="main" id="main-content" tabindex="-1">
+    <header class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 style="margin:0;">Exams &amp; Marks Entry</h1>
+          <p class="text-sm" id="branch-meta-label" style="color:var(--c-text-muted); margin:2px 0 0;">Enter, evaluate and finalize student examination marks</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="open-create-exam-btn" style="background:#2E4C8C; border-color:#2E4C8C;">
+          + Create / Schedule Exam
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="share-class-exam-summary-btn" style="color:#0FA15D; border-color:#0FA15D;">
+          📲 Share Class Summary
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="save-draft-marks-btn">
+          Save Draft
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="finalize-marks-btn">
+          Finalize &amp; Submit
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Exam & Subject Selector Card -->
+      <div class="exam-selector-bar">
+        <div style="flex:1; min-width:240px;">
+          <label for="select-exam" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Select Examination <span style="color:var(--c-danger);">*</span></label>
+          <select id="select-exam" style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm); background:var(--c-surface);">
+            <option value="">Choose an exam...</option>
+          </select>
+        </div>
+        <div style="min-width:160px;">
+          <label for="select-subject" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Subject</label>
+          <input type="text" id="select-subject" readonly style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm); background:var(--surface-2); font-weight:700;">
+        </div>
+        <div style="min-width:100px;">
+          <label for="exam-max-marks-display" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Max Marks</label>
+          <input type="text" id="exam-max-marks-display" readonly style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm); background:var(--surface-2); font-weight:700;">
+        </div>
+        <div style="min-width:100px;">
+          <label for="exam-pass-marks-display" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Pass Marks</label>
+          <input type="text" id="exam-pass-marks-display" readonly style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm); background:var(--surface-2); font-weight:700;">
+        </div>
+        <div>
+          <button type="button" class="btn btn-secondary" id="load-exam-students-btn" style="font-size:var(--fs-xs); padding:8px 14px;">
+            Load Students
+          </button>
+        </div>
+      </div>
+
+      <!-- Lock Notice Alert (Shown when completed) -->
+      <div id="exam-locked-notice" style="display:none; background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.3); color:#059669; padding:10px 14px; border-radius:var(--r-sm); margin-bottom:var(--sp-3); font-size:12px; font-weight:700;">
+        🔒 Examination results have been finalized and locked.
+      </div>
+
+      <!-- Overview Stats Banner -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-3); flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="students-count-badge" class="badge" style="background:var(--surface-2); font-size:11px;">0 Students</span>
+          <span id="exam-status-badge" class="badge" style="display:none;"></span>
+          <input type="text" id="exam-student-search-input" placeholder="Search student name / adm no..." style="font-size:12px; padding:4px 10px; border:1px solid var(--c-border); border-radius:var(--r-sm); min-width:200px;">
+        </div>
+        <div style="font-size:12px; color:var(--c-text-muted);">
+          Marks can be shared individually via WhatsApp using the 📲 button.
+        </div>
+      </div>
+
+      <!-- Students Marks Table Card -->
+      <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+          <table class="table" style="margin:0;">
+            <thead>
+              <tr>
+                <th style="width:50px;">#</th>
+                <th style="min-width:180px;">Student Name</th>
+                <th style="min-width:110px;">Admission No</th>
+                <th style="min-width:130px; text-align:center;">Marks Obtained</th>
+                <th style="min-width:90px; text-align:center;">Absent?</th>
+                <th style="min-width:100px; text-align:center;">Grade</th>
+                <th style="min-width:140px; text-align:right;">WhatsApp Share</th>
+              </tr>
+            </thead>
+            <tbody id="exam-marks-table-body">
+              <tr>
+                <td colspan="7" style="text-align:center; padding:36px; color:var(--c-text-muted);">
+                  Select an examination above and click <strong>Load Students</strong> to enter marks.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: CREATE / SCHEDULE EXAM (TEACHER PORTAL) -->
+<!-- ============================================================ -->
+<div class="modal-overlay" id="create-exam-modal" role="dialog" aria-modal="true" aria-labelledby="modal-create-exam-title">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-header">
+      <h3 id="modal-create-exam-title">Create &amp; Schedule Examination</h3>
+      <button type="button" class="btn-icon" id="close-create-exam-modal-btn" aria-label="Close modal">✕</button>
+    </div>
+    <form id="create-exam-form">
+      <div class="field" style="margin-bottom:12px;">
+        <label for="new-exam-title">Exam Title <span style="color:var(--c-danger);">*</span></label>
+        <input type="text" id="new-exam-title" required placeholder="e.g. Unit Test 1 - Algebra, Periodic Assessment">
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label for="new-exam-class">Class <span style="color:var(--c-danger);">*</span></label>
+          <select id="new-exam-class" required>
+            <option value="">Select Class</option>
+            <option value="5">Class 5</option>
+            <option value="6">Class 6</option>
+            <option value="7">Class 7</option>
+            <option value="8">Class 8</option>
+            <option value="9">Class 9</option>
+            <option value="10">Class 10</option>
+            <option value="11 Science">Class 11 Science</option>
+            <option value="11 Commerce">Class 11 Commerce</option>
+            <option value="12 Science">Class 12 Science</option>
+            <option value="12 Commerce">Class 12 Commerce</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="new-exam-branch">Branch <span style="color:var(--c-danger);">*</span></label>
+          <select id="new-exam-branch" required>
+            <option value="MAN" selected>Mannancherry (MAN)</option>
+            <option value="ALP">Alappuzha (ALP)</option>
+            <option value="ALL">All Branches (ALL)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label for="new-exam-subject">Subject <span style="color:var(--c-danger);">*</span></label>
+          <input type="text" id="new-exam-subject" required placeholder="e.g. Mathematics, Physics">
+        </div>
+        <div class="field">
+          <label for="new-exam-date">Exam Date <span style="color:var(--c-danger);">*</span></label>
+          <input type="date" id="new-exam-date" required>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label for="new-exam-start-time">Start Time <span style="color:var(--c-danger);">*</span></label>
+          <input type="time" id="new-exam-start-time" required value="10:00">
+        </div>
+        <div class="field">
+          <label for="new-exam-duration">Duration (Minutes)</label>
+          <input type="number" id="new-exam-duration" min="15" max="360" value="60" required>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label for="new-exam-max-marks">Maximum Marks <span style="color:var(--c-danger);">*</span></label>
+          <input type="number" id="new-exam-max-marks" min="1" max="1000" value="50" required>
+        </div>
+        <div class="field">
+          <label for="new-exam-pass-marks">Pass Marks <span style="color:var(--c-danger);">*</span></label>
+          <input type="number" id="new-exam-pass-marks" min="0" max="1000" value="18" required>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:16px;">
+        <label for="new-exam-instructions">Instructions (Optional)</label>
+        <textarea id="new-exam-instructions" rows="2" placeholder="e.g. All questions are compulsory. Bring geometry box."></textarea>
+      </div>
+
+      <div class="modal-footer" style="padding-top:var(--sp-3); border-top:1px solid var(--c-border); display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-ghost" id="cancel-create-exam-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-create-exam-btn">Create Examination</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+<script type="module" src="../js/pages/teacher-exams.js"></script>
+</body>
+</html>
+

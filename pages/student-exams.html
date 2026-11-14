@@ -16,6 +16,28 @@
   <link rel="stylesheet" href="../css/dashboard.css">
   <!-- Chart.js for performance graphs -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printable-report-card, #printable-report-card * {
+        visibility: visible !important;
+      }
+      #printable-report-card {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        border: none !important;
+        padding: 20px !important;
+        background: #fff !important;
+      }
+      .no-print, .app-shell, .modal-overlay:not(#report-card-modal) {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -47,8 +69,11 @@
           <a href="student-study-logs.html" class="btn btn-ghost btn-sm">
             📋 My Study Logs
           </a>
+          <button class="btn btn-secondary btn-sm" id="view-report-card-btn" style="border:1.5px solid var(--c-primary); color:var(--c-primary); font-weight:700;">
+            📄 Official Report Card
+          </button>
           <button class="btn btn-primary btn-sm" id="open-enter-marks-modal">
-            ✍️ Enter My Exam Marks
+            ✍️ Practice Marks Entry
           </button>
         </div>
       </header>
@@ -143,6 +168,82 @@
 
       </div>
     </main>
+  </div>
+
+  <!-- 1. Official Examination Report Card Modal (Print Ready) -->
+  <div class="modal-overlay" id="report-card-modal">
+    <div class="modal" style="max-width:760px; width:100%; max-height:92vh; overflow-y:auto;">
+      <div class="modal-header no-print">
+        <div>
+          <h3 id="rc-modal-title">Official Examination Report Card</h3>
+          <div class="topbar-sub">SUCCESS ACADEMY Student Academic Performance Record</div>
+        </div>
+        <button class="modal-close" id="close-report-card-modal">✕</button>
+      </div>
+
+      <div id="printable-report-card" class="report-card-container" style="background:#fff; color:#1f2937; padding:24px; border-radius:var(--r-md); border:1px solid #e5e7eb;">
+        <!-- Header -->
+        <div style="text-align:center; border-bottom:2px solid #0FA15D; padding-bottom:14px; margin-bottom:16px;">
+          <div style="font-size:20px; font-weight:800; color:#0FA15D; letter-spacing:0.04em;">SUCCESS ACADEMY</div>
+          <div style="font-size:12px; color:#4b5563; margin-top:2px;" id="rc-branch-header">Alappuzha &amp; Mannancherry · Continuous Student Development</div>
+          <div style="font-size:16px; font-weight:700; margin-top:8px; color:#111827;" id="rc-exam-title">First Terminal Examination</div>
+        </div>
+
+        <!-- Student Details Grid -->
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; font-size:12px; background:#f9fafb; padding:12px; border-radius:6px; margin-bottom:16px; border:1px solid #e5e7eb;">
+          <div><strong>Student Name:</strong> <span id="rc-student-name">—</span></div>
+          <div><strong>Admission No:</strong> <span id="rc-admission-no">—</span></div>
+          <div><strong>Class:</strong> <span id="rc-student-class">—</span></div>
+          <div><strong>Academic Year:</strong> <span id="rc-academic-year">2026-2027</span></div>
+        </div>
+
+        <!-- Marks Table -->
+        <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:12px;">
+          <thead>
+            <tr style="background:#f3f4f6; border-bottom:2px solid #d1d5db; text-align:left;">
+              <th style="padding:8px 10px;">Subject</th>
+              <th style="padding:8px 10px; text-align:right;">Max Marks</th>
+              <th style="padding:8px 10px; text-align:right;">Pass Marks</th>
+              <th style="padding:8px 10px; text-align:right;">Obtained</th>
+              <th style="padding:8px 10px; text-align:center;">Grade</th>
+              <th style="padding:8px 10px; text-align:center;">Result</th>
+            </tr>
+          </thead>
+          <tbody id="rc-table-body">
+            <!-- Dynamic rows -->
+          </tbody>
+          <tfoot style="background:#f9fafb; font-weight:700; border-top:2px solid #0FA15D;">
+            <tr>
+              <td style="padding:10px;">Grand Total</td>
+              <td id="rc-total-max" style="padding:10px; text-align:right;">—</td>
+              <td style="padding:10px; text-align:right;">—</td>
+              <td id="rc-total-obtained" style="padding:10px; text-align:right; color:#0FA15D;">—</td>
+              <td id="rc-overall-grade" style="padding:10px; text-align:center;">—</td>
+              <td id="rc-overall-status" style="padding:10px; text-align:center;">—</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <!-- Overall Performance Pill & Percentage -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#ecfdf5; border:1px solid #a7f3d0; padding:10px 14px; border-radius:6px; font-size:13px; margin-bottom:24px; flex-wrap:wrap; gap:8px;">
+          <div>Overall Percentage: <strong id="rc-overall-percentage" style="color:#065f46; font-size:15px;">—</strong></div>
+          <div>Performance Band: <strong id="rc-overall-band" style="color:#065f46;">—</strong></div>
+        </div>
+
+        <!-- Signatures -->
+        <div style="display:flex; justify-content:space-between; margin-top:36px; padding-top:20px; border-top:1px dashed #d1d5db; font-size:12px; color:#4b5563;">
+          <div>Academic Coordinator</div>
+          <div style="text-align:right;">Center Head / Principal</div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center no-print" style="margin-top:var(--sp-4); padding-top:var(--sp-3); border-top:1px solid var(--c-border);">
+        <button type="button" class="btn btn-ghost" id="close-rc-btn">Close</button>
+        <button type="button" class="btn btn-primary" id="print-rc-btn">
+          🖨️ Print / Save as PDF
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Student Mark Entry & Sync Modal -->

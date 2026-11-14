@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faculty Profile — SUCCESS Learning Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/variables.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+  .profile-header-card {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    padding: 24px;
+    margin-bottom: var(--sp-4);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .faculty-avatar-large {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--r-circle);
+    background: linear-gradient(135deg, var(--c-primary), #071A17);
+    color: #FFFFFF;
+    font-size: 26px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .tag-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 6px;
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page-loader" id="page-loader"><div class="spinner spinner-dark"></div></div>
+
+<div class="app-shell">
+  <div id="sidebar-root"></div>
+
+  <main class="main" id="main-content" tabindex="-1">
+    <header class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 style="margin:0;">Faculty Profile</h1>
+          <p class="text-sm" id="branch-meta-label" style="color:var(--c-text-muted); margin:2px 0 0;">Manage personal faculty information &amp; credentials</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Profile Header Card -->
+      <div class="profile-header-card">
+        <div class="faculty-avatar-large" id="profile-avatar">F</div>
+        <div style="flex:1;">
+          <h2 style="margin:0 0 4px 0; font-size:1.3rem;" id="profile-name">Faculty Member</h2>
+          <div style="font-size:12px; color:var(--c-text-muted); display:flex; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+            <span>Branch: <strong id="profile-branch" style="color:var(--c-text);">MAN</strong></span>
+            <span>Status: <strong id="profile-status" style="color:var(--c-success);">Active</strong></span>
+          </div>
+          <div id="profile-tags-container"></div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--sp-4);">
+        <!-- Column 1: Details -->
+        <div class="card">
+          <h3 style="margin:0 0 16px 0; font-size:15px; border-bottom:1px solid var(--c-border); padding-bottom:10px;">
+            Faculty Details
+          </h3>
+
+          <div style="display:grid; gap:12px;">
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--c-text-muted); text-transform:uppercase;">Full Name</label>
+              <div style="font-weight:700; font-size:14px; margin-top:2px;" id="detail-name">—</div>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--c-text-muted); text-transform:uppercase;">Email Address</label>
+              <div style="font-weight:600; font-size:13px; margin-top:2px;" id="detail-email">—</div>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--c-text-muted); text-transform:uppercase;">Mobile Number</label>
+              <div style="font-weight:600; font-size:13px; margin-top:2px;" id="detail-phone">—</div>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--c-text-muted); text-transform:uppercase;">Primary Branch</label>
+              <div style="font-weight:600; font-size:13px; margin-top:2px;" id="detail-branch">—</div>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--c-text-muted); text-transform:uppercase;">Faculty Notes</label>
+              <div style="font-size:12px; color:var(--c-text-muted); margin-top:2px;" id="detail-notes">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Security & Password -->
+        <div class="card">
+          <h3 style="margin:0 0 16px 0; font-size:15px; border-bottom:1px solid var(--c-border); padding-bottom:10px;">
+            Change Password
+          </h3>
+
+          <form id="change-password-form">
+            <div class="field">
+              <label for="new-password">New Password</label>
+              <input type="password" id="new-password" required minlength="6" placeholder="At least 6 characters">
+            </div>
+            <div class="field">
+              <label for="confirm-password">Confirm New Password</label>
+              <input type="password" id="confirm-password" required minlength="6" placeholder="Repeat new password">
+            </div>
+            <button type="submit" class="btn btn-primary" id="save-password-btn" style="margin-top:8px;">
+              Update Password
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+<script type="module" src="../js/pages/teacher-profile.js"></script>
+</body>
+</html>
+

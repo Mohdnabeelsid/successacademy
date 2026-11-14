@@ -1,7 +1,7 @@
 import { requireAuth } from "../services/auth-service.js";
 import { renderSidebar } from "../components/sidebar.js";
 import { toast } from "../components/toast.js";
-import { listStudents } from "../services/student-service.js";
+import { listStudents, normalizeBranch } from "../services/student-service.js";
 import { getAllLogs, LOG_STATUS, calcStreak } from "../services/studylog-service.js";
 import { formatISTFullDate, getISTWeekRange, getISTTodayIso } from "../utils/date-time.js";
 // Fix #9: import escapeHtml to prevent XSS when rendering student names/subjects into innerHTML
@@ -32,61 +32,113 @@ let allLogs = [];
     const branchEl = document.getElementById("att-summary-branch");
     if (branchEl) branchEl.textContent = branchName;
 
-    const [studentsData, logsData, attSummary] = await Promise.all([
-      listStudents(),
-      getAllLogs(),
+    const [studentsResult, logsResult, attSummaryResult] = await Promise.allSettled([
+      listStudents({}).catch((e) => {
+        console.warn("Failed to load students:", e);
+        return [];
+      }),
+      getAllLogs().catch((e) => {
+        console.warn("Failed to load logs:", e);
+        return [];
+      }),
       getTodayAttendanceSummary(branch).catch((e) => {
         console.warn("Failed to load attendance summary:", e);
         return { sessionsCount: 0, presentCount: 0, lateCount: 0, absentCount: 0, attendanceRate: 0 };
       })
     ]);
-    allStudents = studentsData;
-    allLogs = logsData;
+
+    allStudents = studentsResult.status === "fulfilled" && Array.isArray(studentsResult.value)
+      ? studentsResult.value
+      : [];
+
+    // Fallback: If 0 students were found with default active filter, check including disabled
+    if (allStudents.length === 0) {
+      try {
+        const fallbackStudents = await listStudents({ includeDisabled: true });
+        if (fallbackStudents && fallbackStudents.length > 0) {
+          allStudents = fallbackStudents;
+        }
+      } catch (_) {}
+    }
+
+    allLogs = logsResult.status === "fulfilled" && Array.isArray(logsResult.value)
+      ? logsResult.value
+      : [];
+
+    const attSummary = attSummaryResult.status === "fulfilled" && attSummaryResult.value
+      ? attSummaryResult.value
+      : { sessionsCount: 0, presentCount: 0, lateCount: 0, absentCount: 0, attendanceRate: 0 };
 
     // Populate attendance summary
-    document.getElementById("stat-att-today-sessions").textContent = attSummary.sessionsCount;
-    document.getElementById("stat-att-today-present").textContent = attSummary.presentCount;
-    document.getElementById("stat-att-today-absent").textContent = attSummary.absentCount;
-    document.getElementById("stat-att-overall-rate").textContent = `${attSummary.attendanceRate}%`;
+    const sessionsEl = document.getElementById("stat-att-today-sessions");
+    const presentEl = document.getElementById("stat-att-today-present");
+    const absentEl = document.getElementById("stat-att-today-absent");
+    const rateEl = document.getElementById("stat-att-overall-rate");
+    if (sessionsEl) sessionsEl.textContent = attSummary.sessionsCount || 0;
+    if (presentEl) presentEl.textContent = attSummary.presentCount || 0;
+    if (absentEl) absentEl.textContent = attSummary.absentCount || 0;
+    if (rateEl) rateEl.textContent = `${attSummary.attendanceRate || 0}%`;
 
-    document.getElementById("stat-students").textContent = allStudents.length;
+    const studentsEl = document.getElementById("stat-students");
+    if (studentsEl) studentsEl.textContent = allStudents.length;
 
-    const pending = allLogs.filter((l) => l.status === LOG_STATUS.PENDING);
-    document.getElementById("stat-pending").textContent = pending.length;
+    // Use branch logs if branch admin has scoped logs, otherwise use all logs
+    let activeLogs = allLogs;
+    if (!isAllBranch && allStudents.length > 0) {
+      const branchStudents = allStudents.filter((s) => {
+        const sb = normalizeBranch(s.branch);
+        return sb === branch || sb === "ALL";
+      });
+      if (branchStudents.length > 0) {
+        const studentIdSet = new Set(branchStudents.map((s) => s.id));
+        const matchedLogs = allLogs.filter((l) => studentIdSet.has(l.studentId));
+        if (matchedLogs.length > 0) {
+          activeLogs = matchedLogs;
+        }
+      }
+    }
+
+    const pending = activeLogs.filter((l) => l.status === LOG_STATUS.PENDING);
+    const pendingEl = document.getElementById("stat-pending");
+    if (pendingEl) pendingEl.textContent = pending.length;
 
     const { startIso: weekStartIso } = getISTWeekRange();
-    const weekLogs = allLogs.filter((l) => l.date >= weekStartIso);
-    document.getElementById("stat-weeklogs").textContent = weekLogs.length;
+    const weekLogs = activeLogs.filter((l) => (l.date || "") >= weekStartIso);
+    const weekLogsEl = document.getElementById("stat-weeklogs");
+    if (weekLogsEl) weekLogsEl.textContent = weekLogs.length;
 
     // Average streak across students
     const logsByStudent = {};
-    allLogs.forEach((l) => {
+    branchLogs.forEach((l) => {
       (logsByStudent[l.studentId] = logsByStudent[l.studentId] || []).push(l);
     });
     const streaks = allStudents.map((s) => calcStreak(logsByStudent[s.id] || []));
     const avgStreak = streaks.length ? (streaks.reduce((a, b) => a + b, 0) / streaks.length).toFixed(1) : "0";
-    document.getElementById("stat-streak").textContent = avgStreak;
+    const streakEl = document.getElementById("stat-streak");
+    if (streakEl) streakEl.textContent = avgStreak;
 
     // Pending table
     const tbody = document.getElementById("pending-table-body");
     const studentMap = Object.fromEntries(allStudents.map((s) => [s.id, s]));
-    if (!pending.length) {
-      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><h4>All caught up</h4>No study logs waiting for review.</div></td></tr>`;
-    } else {
-      // Fix #9: escape all dynamic values before inserting into innerHTML
-      tbody.innerHTML = pending
-        .slice(0, 8)
-        .map((l) => {
-          const s = studentMap[l.studentId];
-          return `<tr>
-            <td>${s ? escapeHtml(s.name) : "Unknown"}</td>
-            <td>${escapeHtml(l.date)}</td>
-            <td>${escapeHtml(l.subject)}</td>
-            <td>${Number(l.durationMinutes)} min</td>
-            <td><span class="badge badge-warning">Pending</span></td>
-          </tr>`;
-        })
-        .join("");
+    if (tbody) {
+      if (!pending.length) {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><h4>All caught up</h4>No study logs waiting for review.</div></td></tr>`;
+      } else {
+        // Fix #9: escape all dynamic values before inserting into innerHTML
+        tbody.innerHTML = pending
+          .slice(0, 8)
+          .map((l) => {
+            const s = studentMap[l.studentId];
+            return `<tr>
+              <td>${s ? escapeHtml(s.name) : "Unknown"}</td>
+              <td>${escapeHtml(l.date || "—")}</td>
+              <td>${escapeHtml(l.subject || "—")}</td>
+              <td>${Number(l.durationMinutes || 0)} min</td>
+              <td><span class="badge badge-warning">Pending</span></td>
+            </tr>`;
+          })
+          .join("");
+      }
     }
 
     // Mini leaderboard (top 5 by streak)
@@ -95,22 +147,28 @@ let allLogs = [];
       .sort((a, b) => b.streak - a.streak)
       .slice(0, 5);
     const lbEl = document.getElementById("leaderboard-mini");
-    lbEl.innerHTML = ranked.length
-      ? ranked
-          .map(
-            (r, i) => `
-        <div class="flex items-center justify-between" style="padding:10px 0;border-bottom:1px solid var(--c-border);">
-          <div class="flex items-center gap-3">
-            <div class="avatar" style="width:32px;height:32px;font-size:var(--fs-xs);">${i + 1}</div>
-            <div style="font-size:var(--fs-sm);font-weight:600;">${escapeHtml(r.s.name)}</div>
-          </div>
-          <span class="badge badge-success">${r.streak} day streak</span>
-        </div>`
-          )
-          .join("")
-      : `<div class="empty-state">No data yet</div>`;
+    if (lbEl) {
+      lbEl.innerHTML = ranked.length
+        ? ranked
+            .map(
+              (r, i) => `
+          <div class="flex items-center justify-between" style="padding:10px 0;border-bottom:1px solid var(--c-border);">
+            <div class="flex items-center gap-3">
+              <div class="avatar" style="width:32px;height:32px;font-size:var(--fs-xs);">${i + 1}</div>
+              <div style="font-size:var(--fs-sm);font-weight:600;">${escapeHtml(r.s.name)}</div>
+            </div>
+            <span class="badge badge-success">${r.streak} day streak</span>
+          </div>`
+            )
+            .join("")
+        : `<div class="empty-state">No data yet</div>`;
+    }
 
-    wireWhatsAppEvents();
+    try {
+      wireWhatsAppEvents();
+    } catch (waErr) {
+      console.warn("Could not wire WhatsApp events:", waErr);
+    }
   } catch (err) {
     console.error("Admin dashboard initialization error:", err);
   } finally {

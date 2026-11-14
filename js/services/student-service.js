@@ -31,7 +31,25 @@ import { getISTNowIsoTimestamp } from "../utils/date-time.js";
  */
 export function normalizeClass(cls) {
   if (!cls) return "";
-  return String(cls).trim().replace(/^class\s*/i, "").trim();
+  return String(cls)
+    .trim()
+    .replace(/^class\s*/i, "")
+    .replace(/(\d+)(st|nd|rd|th)\b/i, "$1")
+    .trim();
+}
+
+/**
+ * Normalizes branch code representation (e.g. "Mannancherry" -> "MAN", "Alappuzha" -> "ALP")
+ * @param {string} branch
+ * @returns {string}
+ */
+export function normalizeBranch(branch) {
+  if (!branch) return "";
+  const b = String(branch).trim().toUpperCase();
+  if (b.startsWith("MAN")) return "MAN";
+  if (b.startsWith("ALP")) return "ALP";
+  if (b === "ALL") return "ALL";
+  return b;
 }
 
 function randomPassword(len = 8) {
@@ -137,30 +155,48 @@ export async function listStudents(filters = {}) {
     .select("*")
     .order("name", { ascending: true });
 
-  if (filters.branch && filters.branch !== "ALL") {
-    query = query.eq("branch", String(filters.branch).trim().toUpperCase());
-  }
-
   if (filters.class) {
     const rawCls = normalizeClass(filters.class);
-    query = query.in("class", [rawCls, `Class ${rawCls}`]);
+    const variants = Array.from(new Set([
+      rawCls,
+      `Class ${rawCls}`,
+      `class ${rawCls}`,
+      `${rawCls}th`,
+      `Class ${rawCls}th`,
+      `class ${rawCls}th`
+    ]));
+    query = query.in("class", variants);
   }
 
-  const { data, error } = await query;
+  let { data, error } = await query;
   if (error) {
-    console.error("Error listing students:", error);
-    return [];
+    console.warn("Error listing students with class query, retrying broad query:", error);
+    const retry = await supabase.from(TABLES.STUDENTS).select("*").order("name", { ascending: true });
+    data = retry.data;
+    error = retry.error;
+    if (error) {
+      console.error("Error listing students:", error);
+      return [];
+    }
   }
 
   let students = (data || []).map(toCamelCase);
 
   if (!filters.includeDisabled) {
-    students = students.filter((s) => !s.loginDisabled);
+    students = students.filter((s) => s.loginDisabled !== true && s.loginDisabled !== "true");
   }
 
   if (filters.class) {
     const targetCls = normalizeClass(filters.class);
     students = students.filter((s) => normalizeClass(s.class) === targetCls);
+  }
+
+  if (filters.branch && filters.branch !== "ALL") {
+    const targetBranch = normalizeBranch(filters.branch);
+    students = students.filter((s) => {
+      const sb = normalizeBranch(s.branch);
+      return !sb || sb === targetBranch || sb === "ALL";
+    });
   }
   if (filters.search) {
     const q = filters.search.toLowerCase();

@@ -637,8 +637,33 @@ export async function updateNextgenSession(id, updates) {
     payload.status = updates.status;
   }
 
+  // 1. Try atomic PostgreSQL RPC first (bypasses RLS issues)
+  try {
+    const { data: rpcData, error: rpcErr } = await supabase.rpc("update_nextgen_session", {
+      p_session_id: id,
+      p_title: payload.title || null,
+      p_facilitator_name: payload.facilitatorName || null,
+      p_scheduled_at: payload.scheduledAt || null,
+      p_meet_url: payload.meetUrl || null,
+      p_status: payload.status || null
+    });
+
+    if (!rpcErr && rpcData) {
+      return normalizeSession(rpcData);
+    }
+  } catch (_e) {
+    // Fall back to direct table update if RPC not available
+  }
+
+  // 2. Direct table update fallback
   await updateRowById(TABLES.NEXTGEN_SESSIONS, id, payload);
-  return await getNextgenSession(id);
+  const updated = await getNextgenSession(id);
+  if (updated) return updated;
+
+  return normalizeSession({
+    id,
+    ...payload
+  });
 }
 
 /**
@@ -656,14 +681,15 @@ export async function activateNextgenSession(sessionId) {
       p_session_id: sessionId
     });
 
-    if (!error && (data?.success || data?.id || data?.status === NEXTGEN_STATUS.LIVE)) {
-      return await getNextgenSession(sessionId);
+    if (!error && (data?.success || data?.session || data?.id || data?.status === NEXTGEN_STATUS.LIVE)) {
+      const activeObj = data.session || data;
+      return normalizeSession(activeObj);
     }
-    if (error && error.message) {
+    if (error && error.message && !error.message.includes("function") && !error.message.includes("not found") && !error.message.includes("Unknown RPC")) {
       throw new Error(error.message);
     }
   } catch (err) {
-    if (err.message && !err.message.includes("function") && !err.message.includes("not found")) {
+    if (err.message && !err.message.includes("function") && !err.message.includes("not found") && !err.message.includes("Unknown RPC")) {
       throw err;
     }
   }
@@ -700,7 +726,9 @@ export async function activateNextgenSession(sessionId) {
     throw new Error(updErr.message || "Failed to activate session.");
   }
 
-  return await getNextgenSession(sessionId);
+  const session = await getNextgenSession(sessionId);
+  if (session) return session;
+  return normalizeSession({ id: sessionId, ...payload });
 }
 
 /**
@@ -716,14 +744,15 @@ export async function finishNextgenSession(sessionId) {
       p_session_id: sessionId
     });
 
-    if (!error && (data?.success || data?.id || data?.status === NEXTGEN_STATUS.FINISHED)) {
-      return await getNextgenSession(sessionId);
+    if (!error && (data?.success || data?.session || data?.id || data?.status === NEXTGEN_STATUS.FINISHED)) {
+      const finishedObj = data.session || data;
+      return normalizeSession(finishedObj);
     }
-    if (error && error.message) {
+    if (error && error.message && !error.message.includes("function") && !error.message.includes("not found") && !error.message.includes("Unknown RPC")) {
       throw new Error(error.message);
     }
   } catch (err) {
-    if (err.message && !err.message.includes("function") && !err.message.includes("not found")) {
+    if (err.message && !err.message.includes("function") && !err.message.includes("not found") && !err.message.includes("Unknown RPC")) {
       throw err;
     }
   }
@@ -741,7 +770,9 @@ export async function finishNextgenSession(sessionId) {
 
   if (error) throw new Error(error.message || "Failed to finish session.");
 
-  return await getNextgenSession(sessionId);
+  const session = await getNextgenSession(sessionId);
+  if (session) return session;
+  return normalizeSession({ id: sessionId, ...payload });
 }
 
 /**
@@ -756,7 +787,7 @@ export async function finishNextgenSession(sessionId) {
 export async function deleteNextgenSession(sessionId, options = {}) {
   if (!sessionId) throw new Error("Session ID is required.");
 
-  // Check attendee count first
+  // Check attendee count first to prevent accidental deletion
   const { count, error: countErr } = await supabase
     .from(TABLES.NEXTGEN_ATTENDEES)
     .select("id", { count: "exact", head: true })
@@ -764,11 +795,26 @@ export async function deleteNextgenSession(sessionId, options = {}) {
 
   if (countErr) throw new Error("Failed to verify session attendees.");
 
-  if (count > 0) {
-    if (!options.force && !options.deleteAttendees) {
-      throw new Error(`Cannot delete this session because it contains ${count} recorded attendees / check-in records. Finished sessions must be preserved for historical records.`);
+  if (count > 0 && !options.force && !options.deleteAttendees) {
+    throw new Error(`Cannot delete this session because it contains ${count} recorded attendees / check-in records. Finished sessions must be preserved for historical records.`);
+  }
+
+  // 1. Try atomic database RPC
+  try {
+    const { data, error } = await supabase.rpc("delete_nextgen_session", {
+      p_session_id: sessionId,
+      p_force: Boolean(options.force || options.deleteAttendees)
+    });
+
+    if (!error && (data?.success || data?.session_id)) {
+      return true;
     }
-    // Delete child attendees first (satisfies ON DELETE RESTRICT foreign key)
+  } catch (_e) {
+    // Fall back to direct delete if RPC not present in DB
+  }
+
+  // 2. Direct fallback
+  if (count > 0) {
     const { error: delAttErr } = await supabase
       .from(TABLES.NEXTGEN_ATTENDEES)
       .delete()

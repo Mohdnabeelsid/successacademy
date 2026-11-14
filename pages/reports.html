@@ -39,6 +39,7 @@
       <div class="tabs" role="tablist">
         <button class="tab-btn active" id="tab-leaderboard-btn" role="tab" aria-selected="true" data-tab="leaderboard">Study Log Leaderboard</button>
         <button class="tab-btn" id="tab-attendance-btn" role="tab" aria-selected="false" data-tab="attendance">Attendance Report</button>
+        <button class="tab-btn" id="tab-exams-btn" role="tab" aria-selected="false" data-tab="exams">Examinations &amp; Marksheets</button>
       </div>
 
       <!-- TAB 1: STUDY LOG LEADERBOARD -->
@@ -153,6 +154,120 @@
               </thead>
               <tbody id="attendance-report-body">
                 <tr><td colspan="12"><div class="empty-state">Loading…</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EXAMINATIONS & CONSOLIDATED MARKSHEETS -->
+      <section id="pane-exams" role="tabpanel" aria-labelledby="tab-exams-btn" style="display:none;">
+        <div class="filter-bar" style="align-items:flex-end;">
+          <div>
+            <label for="exam-filter-branch" style="display:block; font-size:var(--fs-2xs); font-weight:700; color:var(--c-text-muted); margin-bottom:4px; text-transform:uppercase;">Branch</label>
+            <select id="exam-filter-branch">
+              <option value="">All Branches</option>
+              <option value="ALP">Alappuzha</option>
+              <option value="MAN">Mannancherry</option>
+            </select>
+          </div>
+          <div>
+            <label for="exam-filter-class" style="display:block; font-size:var(--fs-2xs); font-weight:700; color:var(--c-text-muted); margin-bottom:4px; text-transform:uppercase;">Target Class</label>
+            <select id="exam-filter-class">
+              <option value="">All Classes</option>
+              <option value="10">Class 10</option>
+              <option value="9">Class 9</option>
+              <option value="8">Class 8</option>
+              <option value="7">Class 7</option>
+              <option value="6">Class 6</option>
+              <option value="5">Class 5</option>
+              <option value="11 Science">Class 11 Science</option>
+              <option value="11 Commerce">Class 11 Commerce</option>
+              <option value="12 Science">Class 12 Science</option>
+              <option value="12 Commerce">Class 12 Commerce</option>
+            </select>
+          </div>
+          <div>
+            <label for="exam-filter-status" style="display:block; font-size:var(--fs-2xs); font-weight:700; color:var(--c-text-muted); margin-bottom:4px; text-transform:uppercase;">Status</label>
+            <select id="exam-filter-status">
+              <option value="">All Statuses</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2" style="margin-left:auto; padding-bottom:4px;">
+            <button class="btn btn-ghost btn-sm" id="export-exam-audit-btn">Export Audit CSV</button>
+            <button class="btn btn-primary btn-sm" id="export-marksheet-excel-btn">Export Marksheet Excel</button>
+          </div>
+        </div>
+
+        <div class="stats-row" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:var(--sp-4); margin-bottom:var(--sp-4);">
+          <div class="stat-card">
+            <span class="stat-label">Total Examinations</span>
+            <span class="stat-value" id="exam-stat-total">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Published to Students</span>
+            <span class="stat-value" id="exam-stat-published">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Marks Completion</span>
+            <span class="stat-value" id="exam-stat-completion">0%</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Pending / Missing Marks</span>
+            <span class="stat-value" id="exam-stat-missing" style="color:var(--c-danger, #ef4444);">0</span>
+          </div>
+        </div>
+
+        <!-- Section 1: Completion & Pending Marks Audit -->
+        <div class="card" style="margin-bottom:var(--sp-5); padding:0;">
+          <div style="padding:14px 18px; border-bottom:1px solid var(--c-border); font-weight:700; font-size:var(--fs-sm); display:flex; justify-content:space-between; align-items:center;">
+            <span>📋 Marks-Entry Completion &amp; Pending Audit</span>
+            <span style="font-size:11px; font-weight:600; color:var(--c-text-muted);">Ensures 100% evaluation before publication</span>
+          </div>
+          <div class="table-wrap" style="border:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Exam Title</th>
+                  <th>Class</th>
+                  <th>Subject</th>
+                  <th>Date</th>
+                  <th style="text-align:right;">Roster</th>
+                  <th style="text-align:right;">Graded</th>
+                  <th style="text-align:right;">Absent</th>
+                  <th style="text-align:right;">Missing</th>
+                  <th style="text-align:center;">Progress</th>
+                  <th style="text-align:center;">Status</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="exam-completion-body">
+                <tr><td colspan="11"><div class="empty-state">Loading examination audit data…</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section 2: Consolidated Class Marksheet -->
+        <div class="card" style="padding:0;">
+          <div style="padding:14px 18px; border-bottom:1px solid var(--c-border); font-weight:700; font-size:var(--fs-sm); display:flex; justify-content:space-between; align-items:center;">
+            <span>🎓 Consolidated Class Marksheet</span>
+            <span id="marksheet-class-badge" style="font-size:11px; font-weight:700; color:var(--c-primary); background:var(--c-primary-soft); padding:2px 8px; border-radius:12px;">Select a Class</span>
+          </div>
+          <div class="table-wrap" style="border:none; max-height:450px; overflow-y:auto;">
+            <table id="consolidated-marksheet-table">
+              <thead id="marksheet-table-head">
+                <tr>
+                  <th>Roll / Adm</th>
+                  <th>Student Name</th>
+                  <th style="text-align:center;">No Class Selected</th>
+                </tr>
+              </thead>
+              <tbody id="marksheet-table-body">
+                <tr><td colspan="3"><div class="empty-state">Select a class from the filter bar above to generate the consolidated marksheet.</div></td></tr>
               </tbody>
             </table>
           </div>

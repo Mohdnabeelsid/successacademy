@@ -316,7 +316,7 @@
                   <th>Type</th>
                   <th>Class / Branch</th>
                   <th>Subjects & Title</th>
-                  <th>Location</th>
+                  <th>Faculty</th>
                   <th style="width:120px; text-align:right;">Actions</th>
                 </tr>
               </thead>
@@ -381,7 +381,7 @@
         </div>
       </div>
 
-      <div class="field">
+      <div class="field" id="entry-subjects-field">
         <div class="flex items-center justify-between" style="margin-bottom:6px;">
           <label style="margin:0;">Subjects <span style="font-size:11px; font-weight:normal; color:var(--c-text-muted);">(Choose up to 3)</span></label>
           <span id="subject-count-indicator" style="font-size:11px; font-weight:700; color:var(--c-primary);">0/3 Selected</span>
@@ -401,12 +401,19 @@
         </div>
       </div>
 
-      <div class="field">
-        <label for="entry-title">Title / Topic</label>
+      <div class="field" id="entry-faculty-field">
+        <label for="entry-teacher">Faculty / Teacher</label>
+        <select id="entry-teacher">
+          <option value="">Select Faculty (Optional)</option>
+        </select>
+      </div>
+
+      <div class="field" id="entry-title-field">
+        <label for="entry-title" id="entry-title-label">Topic / Title</label>
         <input type="text" id="entry-title" placeholder="e.g. Chapter 4 Revision, Model Exam, Special Lab">
       </div>
 
-      <div class="field">
+      <div class="field" id="entry-time-field">
         <label>Time Schedule</label>
         <div style="display:flex; gap:10px; align-items:center;">
           <div style="flex:1;">
@@ -425,12 +432,7 @@
         </div>
       </div>
 
-      <div class="field">
-        <label for="entry-location">Room / Hall</label>
-        <input type="text" id="entry-location" placeholder="e.g. Room 2, Main Hall">
-      </div>
-
-      <div class="field">
+      <div class="field" id="entry-notes-field">
         <label for="entry-description">Additional Instructions / Notes</label>
         <textarea id="entry-description" rows="2" placeholder="e.g. Bring scientific calculator & formula sheet"></textarea>
       </div>

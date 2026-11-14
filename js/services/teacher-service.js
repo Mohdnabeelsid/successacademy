@@ -4,7 +4,7 @@
 // Duration Calculation, Analytics & CSV Export.
 // ==========================================================================
 
-import { TABLES, supabase } from "../config/supabase-config.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, TABLES, supabase, createClient } from "../config/supabase-config.js";
 import {
   createRow,
   updateRowById,
@@ -117,28 +117,184 @@ export async function getTeacher(id) {
   return toCamelCase(row);
 }
 
+export function randomTeacherPassword(len = 8) {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let out = "";
+  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+export function facultyIdentifierToEmail(email, phone) {
+  if (email && String(email).trim().includes("@")) {
+    return String(email).trim().toLowerCase();
+  }
+  if (phone) {
+    const digits = String(phone).replace(/\D/g, "");
+    if (digits) {
+      return `${digits}@faculty.successacademy.app`;
+    }
+  }
+  return null;
+}
+
+function getSecondaryClient() {
+  if (typeof createClient !== "function" || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+  try {
+    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+  } catch (err) {
+    return null;
+  }
+}
+
+async function createAuthUserSecondary(email, password) {
+  try {
+    const secondaryClient = getSecondaryClient();
+    if (!secondaryClient || !secondaryClient.auth || typeof secondaryClient.auth.signUp !== "function") {
+      return null;
+    }
+    const { data, error } = await secondaryClient.auth.signUp({
+      email,
+      password
+    });
+    if (error) {
+      if (error.message.includes("User already registered") || error.message.includes("already exists")) {
+        if (typeof secondaryClient.auth.signInWithPassword === "function") {
+          const { data: signInData, error: signInErr } = await secondaryClient.auth.signInWithPassword({
+            email,
+            password
+          });
+          if (!signInErr && signInData?.user) {
+            return signInData.user.id;
+          }
+        }
+      }
+      console.warn("Could not sign up secondary faculty auth user:", error.message);
+      return null;
+    }
+    return data?.user?.id || null;
+  } catch (err) {
+    console.warn("createAuthUserSecondary faculty error:", err);
+    return null;
+  }
+}
+
+/**
+ * Creates a new teacher record along with optional portal credentials.
+ * @param {Object} teacherData
+ * @returns {Promise<Object>} { id, uid, password, loginEmail, name }
+ */
+export async function createTeacherWithCredentials(teacherData) {
+  if (!teacherData.name || !teacherData.name.trim()) {
+    throw new Error("Teacher name is required.");
+  }
+
+  const name = teacherData.name.trim();
+  const phone = (teacherData.phone || "").trim();
+  const email = (teacherData.email || "").trim();
+  const branch = teacherData.branch || "MAN";
+  const subjects = Array.isArray(teacherData.subjects) ? teacherData.subjects : [];
+  const classes = Array.isArray(teacherData.classes) ? teacherData.classes : [];
+  const status = teacherData.status || TEACHER_STATUS.ACTIVE;
+  const notes = (teacherData.notes || "").trim();
+
+  const password = teacherData.password ? String(teacherData.password).trim() : randomTeacherPassword(8);
+  const loginEmail = facultyIdentifierToEmail(email, phone);
+
+  let uid = teacherData.uid || null;
+  if (!uid && loginEmail) {
+    uid = await createAuthUserSecondary(loginEmail, password);
+  }
+
+  const cleanData = {
+    name,
+    phone,
+    email,
+    branch,
+    subjects,
+    classes,
+    status,
+    notes,
+    password
+  };
+
+  if (uid) {
+    cleanData.uid = uid;
+  }
+
+  const id = await createRow(TABLES.TEACHERS, cleanData);
+
+  return {
+    id,
+    uid,
+    name,
+    password,
+    loginEmail: loginEmail || phone || email || name,
+    phone,
+    email
+  };
+}
+
 /**
  * Creates a new teacher record.
  * @param {Object} teacherData
  * @returns {Promise<string>} Created teacher ID
  */
 export async function createTeacher(teacherData) {
-  if (!teacherData.name || !teacherData.name.trim()) {
-    throw new Error("Teacher name is required.");
+  const result = await createTeacherWithCredentials(teacherData);
+  return result.id;
+}
+
+/**
+ * Resets a teacher's password, updating both database and Supabase Auth.
+ * @param {string} teacherId
+ * @param {string} [customPassword]
+ * @returns {Promise<Object>} { teacherId, name, password, loginEmail, phone, email }
+ */
+export async function resetTeacherPassword(teacherId, customPassword = null) {
+  const teacher = await getTeacher(teacherId);
+  if (!teacher) throw new Error("Teacher not found.");
+
+  const newPassword = customPassword ? String(customPassword).trim() : randomTeacherPassword(8);
+  const loginEmail = facultyIdentifierToEmail(teacher.email, teacher.phone);
+
+  // 1. Attempt RPC reset_teacher_password
+  try {
+    if (supabase && typeof supabase.rpc === "function") {
+      const { error: rpcErr } = await supabase.rpc("reset_teacher_password", {
+        p_teacher_id: teacherId,
+        p_new_password: newPassword
+      });
+      if (rpcErr) {
+        console.warn("RPC reset_teacher_password notice:", rpcErr.message);
+      }
+    }
+  } catch (err) {
+    console.warn("RPC error during reset_teacher_password:", err);
   }
 
-  const cleanData = {
-    name: teacherData.name.trim(),
-    phone: (teacherData.phone || "").trim(),
-    email: (teacherData.email || "").trim(),
-    branch: teacherData.branch || "MAN",
-    subjects: Array.isArray(teacherData.subjects) ? teacherData.subjects : [],
-    classes: Array.isArray(teacherData.classes) ? teacherData.classes : [],
-    status: teacherData.status || TEACHER_STATUS.ACTIVE,
-    notes: (teacherData.notes || "").trim()
-  };
+  // 2. Ensure Supabase Auth user exists if missing
+  let uid = teacher.uid;
+  if (!uid && loginEmail) {
+    uid = await createAuthUserSecondary(loginEmail, newPassword);
+  }
 
-  return await createRow(TABLES.TEACHERS, cleanData);
+  // 3. Update public.teachers table
+  const updatePayload = { password: newPassword };
+  if (uid && !teacher.uid) {
+    updatePayload.uid = uid;
+  }
+  await updateRowById(TABLES.TEACHERS, teacherId, updatePayload);
+
+  return {
+    teacherId,
+    name: teacher.name,
+    password: newPassword,
+    loginEmail: loginEmail || teacher.phone || teacher.email || teacher.name,
+    phone: teacher.phone,
+    email: teacher.email
+  };
 }
 
 /**
@@ -158,8 +314,23 @@ export async function updateTeacher(id, teacherData) {
   if (teacherData.classes !== undefined) payload.classes = teacherData.classes;
   if (teacherData.status !== undefined) payload.status = teacherData.status;
   if (teacherData.notes !== undefined) payload.notes = teacherData.notes.trim();
+  if (teacherData.password) payload.password = String(teacherData.password).trim();
 
   await updateRowById(TABLES.TEACHERS, id, payload);
+
+  // If password was updated, also trigger reset RPC or secondary auth update
+  if (teacherData.password) {
+    try {
+      if (supabase && typeof supabase.rpc === "function") {
+        await supabase.rpc("reset_teacher_password", {
+          p_teacher_id: id,
+          p_new_password: String(teacherData.password).trim()
+        });
+      }
+    } catch (e) {
+      console.warn("Could not sync updated password via RPC:", e);
+    }
+  }
 }
 
 /**
@@ -430,16 +601,115 @@ export function exportClassLogsToCSV(logs = []) {
   const rows = logs.map((l) => [
     sanitizeCsvValue(l.date || ""),
     sanitizeCsvValue(l.branch || ""),
-    sanitizeCsvValue(l.teacherName || ""),
+    sanitizeCsvValue(l.teacherName || l.teacher_name || ""),
     sanitizeCsvValue(l.class || ""),
     sanitizeCsvValue(l.subject || ""),
-    sanitizeCsvValue(l.startTime || ""),
-    sanitizeCsvValue(l.endTime || ""),
-    sanitizeCsvValue(l.durationMinutes || 0),
+    sanitizeCsvValue(l.startTime || l.start_time || ""),
+    sanitizeCsvValue(l.endTime || l.end_time || ""),
+    sanitizeCsvValue(l.durationMinutes || l.duration_minutes || 0),
     sanitizeCsvValue(l.topic || ""),
     sanitizeCsvValue(l.notes || "")
   ].join(","));
 
   return [headerRow, ...rows].join("\n");
+}
+
+// ==========================================================================
+// 5. TEACHER PORTAL SPECIFIC HELPERS
+// ==========================================================================
+
+/**
+ * Retrieves timetable schedule entries for a specific teacher.
+ * Matches by teacher_id, teacher_name, or branch/class.
+ * @param {Object} params { teacherId, teacherName, branch, date, day }
+ * @returns {Promise<Array>} List of timetable entries
+ */
+export async function getTeacherSchedule(params = {}) {
+  try {
+    let query = supabase
+      .from(TABLES.TIMETABLE_ENTRIES)
+      .select("*")
+      .order("start_time", { ascending: true });
+
+    if (params.branch && params.branch !== "ALL") {
+      query = query.or(`branch.eq.${params.branch},branch.eq.ALL`);
+    }
+
+    if (params.date) {
+      query = query.eq("date", params.date);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      console.warn("Could not query teacher schedule:", error);
+      return [];
+    }
+
+    let entries = (data || []).map((row) => toCamelCase(row));
+
+    // Filter by teacherId or teacherName if provided
+    if (params.teacherId || params.teacherName) {
+      const tId = params.teacherId;
+      const tName = (params.teacherName || "").toLowerCase().trim();
+
+      entries = entries.filter((e) => {
+        if (tId && (e.teacherId === tId || e.teacher_id === tId)) return true;
+        if (tName && (e.teacherName || e.teacher_name || "").toLowerCase().includes(tName)) return true;
+        // If entry has no specific teacher assigned, include if subject or class matches teacher's subjects/classes
+        if (Array.isArray(params.subjects) && params.subjects.length > 0 && e.subject) {
+          return params.subjects.some((s) => s.toLowerCase() === e.subject.toLowerCase());
+        }
+        return false;
+      });
+    }
+
+    return entries;
+  } catch (err) {
+    console.error("Error in getTeacherSchedule:", err);
+    return [];
+  }
+}
+
+/**
+ * Retrieves dashboard summary metrics for a teacher.
+ * @param {string} teacherId
+ * @param {string} teacherName
+ * @param {string} [branch="ALL"]
+ * @returns {Promise<Object>}
+ */
+export async function getTeacherDashboardMetrics(teacherId, teacherName, branch = "ALL") {
+  try {
+    const today = getISTTodayIso();
+    const [allLogs, todaySchedule] = await Promise.all([
+      listClassLogs({ teacherId, branch }),
+      getTeacherSchedule({ teacherId, teacherName, branch, date: today })
+    ]);
+
+    // Current month calculation
+    const currentMonthPrefix = today.slice(0, 7); // e.g. "2026-11"
+    const monthLogs = (allLogs || []).filter((l) => (l.date || "").startsWith(currentMonthPrefix));
+
+    const totalMinutes = monthLogs.reduce((sum, l) => sum + (Number(l.durationMinutes) || 0), 0);
+    const totalHours = (totalMinutes / 60).toFixed(1);
+
+    return {
+      todayClassesCount: todaySchedule.length,
+      monthClassesCount: monthLogs.length,
+      totalLogsCount: (allLogs || []).length,
+      monthHoursTaught: totalHours,
+      todaySchedule,
+      recentLogs: (allLogs || []).slice(0, 5)
+    };
+  } catch (err) {
+    console.error("Error calculating teacher dashboard metrics:", err);
+    return {
+      todayClassesCount: 0,
+      monthClassesCount: 0,
+      totalLogsCount: 0,
+      monthHoursTaught: "0.0",
+      todaySchedule: [],
+      recentLogs: []
+    };
+  }
 }
 

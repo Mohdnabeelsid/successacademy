@@ -25,6 +25,11 @@ import {
   ATTENDANCE_STATUS,
   calcAttendancePercentage,
   generateSessionAbsenteesWhatsAppMessage,
+  generateAttendanceStatsWhatsAppMessage,
+  generateClassWiseAttendanceWhatsAppMessage,
+  generateSingleStudentAttendanceWhatsAppMessage,
+  generateAttendanceStatsWhatsAppUrl,
+  getAttendanceReport,
   formatClassStandard
 } from "../services/attendance-service.js";
 
@@ -38,6 +43,8 @@ let rosterSessionId = null;
 let currentRoster = []; // Array of student objects with status, remarks, dirty
 let isDirty = false;
 let selectSessionRequestId = 0;
+let cachedAttendanceRows = [];
+let cachedAttendanceTotalSessions = 0;
 
 (async function init() {
   setTimeout(() => {
@@ -198,6 +205,13 @@ function wireEventListeners() {
   document.getElementById("btn-roster-share-wa")?.addEventListener("click", openWhatsAppAbsenteesModal);
   wireWhatsAppAbsenteesHandlers();
 
+  // WhatsApp attendance statistics sharing triggers
+  document.getElementById("btn-open-wa-attendance-modal")?.addEventListener("click", () => openWhatsAppAttendanceModal());
+  document.getElementById("btn-open-wa-classwise-modal")?.addEventListener("click", () => openWhatsAppAttendanceModal(null, "all-detailed"));
+  document.getElementById("btn-active-session-wa-stats")?.addEventListener("click", () => openWhatsAppAttendanceModal());
+  document.getElementById("btn-roster-share-stats")?.addEventListener("click", () => openWhatsAppAttendanceModal());
+  wireWhatsAppAttendanceStatsHandlers();
+
   // Search filter in roster
   document.getElementById("roster-search").addEventListener("input", (e) => {
     filterRosterTable(e.target.value);
@@ -309,6 +323,313 @@ function wireWhatsAppAbsenteesHandlers() {
     }
     const encoded = encodeURIComponent(text);
     window.open(`https://api.whatsapp.com/send?text=${encoded}`, "_blank");
+  });
+}
+
+// --------------------------------------------------------------------------
+// WHATSAPP ATTENDANCE STATISTICS MODAL (NAME, PRESENT, ABSENT, PERCENTAGE)
+// --------------------------------------------------------------------------
+async function openWhatsAppAttendanceModal(preselectStudentId = null, initialClass = null) {
+  const modal = document.getElementById("whatsapp-attendance-modal");
+  if (!modal) return;
+
+  const scopeSelect = document.getElementById("wa-att-scope-select");
+  const classSelect = document.getElementById("wa-att-class-select");
+  const phoneInput = document.getElementById("wa-att-target-phone");
+
+  // Reset scope & date range pickers
+  if (scopeSelect) scopeSelect.value = "cumulative";
+  const dateRangeRow = document.getElementById("wa-att-daterange-row");
+  if (dateRangeRow) dateRangeRow.style.display = "none";
+
+  const startDateInput = document.getElementById("wa-att-start-date");
+  const endDateInput = document.getElementById("wa-att-end-date");
+  if (startDateInput) startDateInput.value = "";
+  if (endDateInput) endDateInput.value = currentDate || getISTTodayIso();
+
+  // Set class selector
+  if (classSelect) {
+    if (initialClass) {
+      classSelect.value = initialClass;
+    } else {
+      classSelect.value = currentClass || "current";
+    }
+  }
+
+  if (phoneInput) phoneInput.value = "";
+
+  modal.classList.add("active");
+  await loadAttendanceReportForModal(preselectStudentId);
+}
+
+async function loadAttendanceReportForModal(preselectStudentId = null) {
+  const classSelect = document.getElementById("wa-att-class-select");
+  const targetSelect = document.getElementById("wa-att-target-student");
+  const studentContainer = document.getElementById("wa-att-student-container");
+  const titleEl = document.getElementById("wa-att-modal-title");
+  const subEl = document.getElementById("wa-att-modal-sub");
+  const textarea = document.getElementById("wa-att-message-text");
+
+  const classVal = classSelect ? classSelect.value : "current";
+  const isAllClasses = classVal === "all-detailed" || classVal === "all-overview";
+  const targetClass = classVal === "current" ? currentClass : classVal;
+
+  const branchName = currentBranch === "ALP" ? "Alappuzha" : "Mannancherry";
+  if (titleEl) {
+    titleEl.textContent = isAllClasses
+      ? `Share Attendance: All Classes (${branchName})`
+      : `Share Attendance: Class ${targetClass} (${branchName})`;
+  }
+  if (subEl) {
+    subEl.textContent = isAllClasses
+      ? `Class-wise breakdown with student name, present count, absent count, and attendance percentage`
+      : `Student name, present count, absent count, and attendance percentage`;
+  }
+  if (textarea) textarea.value = "Fetching attendance statistics...";
+
+  // Hide or show student picker depending on whether all classes is chosen
+  if (studentContainer) {
+    studentContainer.style.display = isAllClasses ? "none" : "block";
+  }
+
+  try {
+    const reportFilters = { branch: currentBranch };
+    if (!isAllClasses) {
+      reportFilters.class = targetClass;
+    }
+
+    const reportData = await getAttendanceReport(reportFilters);
+    cachedAttendanceRows = reportData.rows || [];
+    cachedAttendanceTotalSessions = reportData.totalSessions || 0;
+
+    // Populate student select dropdown if single class
+    if (targetSelect && !isAllClasses) {
+      let opts = `<option value="all">📢 All Students in Class ${targetClass}</option>`;
+      cachedAttendanceRows.forEach((s) => {
+        const isSelected = preselectStudentId && String(s.studentId) === String(preselectStudentId);
+        opts += `<option value="${escapeHtml(s.studentId)}" ${isSelected ? "selected" : ""}>👤 ${escapeHtml(s.name)} (${escapeHtml(s.admissionNumber || "No ID")})</option>`;
+      });
+      targetSelect.innerHTML = opts;
+    }
+
+    // If preselecting a specific student, update target phone
+    if (preselectStudentId) {
+      const selectedStudent = cachedAttendanceRows.find((s) => String(s.studentId) === String(preselectStudentId));
+      const phoneInput = document.getElementById("wa-att-target-phone");
+      if (phoneInput) {
+        phoneInput.value = selectedStudent?.phone || "";
+      }
+    }
+
+    await updateWhatsAppAttendancePreview();
+  } catch (err) {
+    console.error("Error loading attendance statistics for WhatsApp:", err);
+    if (textarea) textarea.value = "Failed to load attendance statistics.";
+    toast.error("Could not load attendance report.");
+  }
+}
+
+async function updateWhatsAppAttendancePreview() {
+  const textarea = document.getElementById("wa-att-message-text");
+  if (!textarea) return;
+
+  const classSelect = document.getElementById("wa-att-class-select");
+  const scopeSelect = document.getElementById("wa-att-scope-select");
+  const targetSelect = document.getElementById("wa-att-target-student");
+  const optSummary = document.getElementById("wa-att-opt-summary")?.checked ?? true;
+  const optAdmn = document.getElementById("wa-att-opt-admn")?.checked ?? true;
+  const sortSelect = document.getElementById("wa-att-sort-select");
+  const sortBy = sortSelect ? sortSelect.value : "alpha";
+
+  const classVal = classSelect ? classSelect.value : "current";
+  const isAllClasses = classVal === "all-detailed" || classVal === "all-overview";
+  const targetClass = classVal === "current" ? currentClass : classVal;
+
+  const scope = scopeSelect ? scopeSelect.value : "cumulative";
+  const selectedStudentId = targetSelect ? targetSelect.value : "all";
+
+  let effectiveRows = cachedAttendanceRows;
+  let periodTitle = `Cumulative (${cachedAttendanceTotalSessions} Sessions Held)`;
+
+  if (scope === "session") {
+    // Current live roster from active session
+    periodTitle = activeSession ? `${activeSession.title || "Session"} • ${formatLogDate(activeSession.date)}` : `Today Session (${currentDate})`;
+    effectiveRows = currentRoster.map((r) => ({
+      studentId: r.studentId,
+      name: r.name,
+      class: r.class || targetClass,
+      admissionNumber: r.admissionNumber,
+      phone: r.phone,
+      parentName: r.parentName,
+      present: r.status === ATTENDANCE_STATUS.PRESENT ? 1 : 0,
+      absent: r.status === ATTENDANCE_STATUS.ABSENT ? 1 : 0,
+      late: r.status === ATTENDANCE_STATUS.LATE ? 1 : 0,
+      totalSessions: 1,
+      attendancePercentage: (r.status === ATTENDANCE_STATUS.PRESENT || r.status === ATTENDANCE_STATUS.LATE) ? 100 : 0
+    }));
+  } else if (scope === "date-range") {
+    const startDate = document.getElementById("wa-att-start-date")?.value;
+    const endDate = document.getElementById("wa-att-end-date")?.value;
+    periodTitle = startDate && endDate ? `${formatLogDate(startDate)} to ${formatLogDate(endDate)}` : "Date Range";
+    if (startDate || endDate) {
+      try {
+        const reportFilters = {
+          branch: currentBranch,
+          startDate,
+          endDate
+        };
+        if (!isAllClasses) {
+          reportFilters.class = targetClass;
+        }
+        const filteredData = await getAttendanceReport(reportFilters);
+        effectiveRows = filteredData.rows || [];
+        periodTitle += ` (${filteredData.totalSessions} Sessions)`;
+      } catch (err) {
+        console.warn("Date range fetch error:", err);
+      }
+    }
+  }
+
+  // 1. If All Classes mode is chosen:
+  if (isAllClasses) {
+    const classWiseMsg = generateClassWiseAttendanceWhatsAppMessage({
+      branch: currentBranch,
+      title: periodTitle,
+      rows: effectiveRows,
+      options: {
+        includeSummary: optSummary,
+        includeAdmn: optAdmn,
+        sortBy,
+        mode: classVal === "all-overview" ? "overview" : "detailed"
+      }
+    });
+    textarea.value = classWiseMsg;
+    return;
+  }
+
+  // 2. If a single student is selected:
+  if (selectedStudentId !== "all") {
+    const student = effectiveRows.find((s) => String(s.studentId) === String(selectedStudentId));
+    if (student) {
+      const singleMsg = generateSingleStudentAttendanceWhatsAppMessage(student);
+      textarea.value = singleMsg;
+      // Auto-populate phone
+      const phoneInput = document.getElementById("wa-att-target-phone");
+      if (phoneInput && !phoneInput.value) {
+        phoneInput.value = student.phone || "";
+      }
+      return;
+    }
+  }
+
+  // 3. Otherwise, format class summary listing every student in targetClass
+  const classMsg = generateAttendanceStatsWhatsAppMessage({
+    class: targetClass,
+    branch: currentBranch,
+    title: periodTitle,
+    rows: effectiveRows,
+    options: {
+      includeSummary: optSummary,
+      includeAdmn: optAdmn,
+      sortBy
+    }
+  });
+
+  textarea.value = classMsg;
+}
+
+function wireWhatsAppAttendanceStatsHandlers() {
+  const modal = document.getElementById("whatsapp-attendance-modal");
+  const closeBtn = document.getElementById("close-wa-att-modal");
+  const cancelBtn = document.getElementById("btn-cancel-wa-att");
+  const copyBtn = document.getElementById("btn-copy-wa-att");
+  const sendBtn = document.getElementById("btn-send-wa-att");
+  const classSelect = document.getElementById("wa-att-class-select");
+  const scopeSelect = document.getElementById("wa-att-scope-select");
+  const targetSelect = document.getElementById("wa-att-target-student");
+  const startDateInput = document.getElementById("wa-att-start-date");
+  const endDateInput = document.getElementById("wa-att-end-date");
+  const optSummary = document.getElementById("wa-att-opt-summary");
+  const optAdmn = document.getElementById("wa-att-opt-admn");
+  const sortSelect = document.getElementById("wa-att-sort-select");
+
+  const closeModal = () => modal?.classList.remove("active");
+  closeBtn?.addEventListener("click", closeModal);
+  cancelBtn?.addEventListener("click", closeModal);
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  classSelect?.addEventListener("change", async () => {
+    await loadAttendanceReportForModal();
+  });
+
+  scopeSelect?.addEventListener("change", () => {
+    const dateRangeRow = document.getElementById("wa-att-daterange-row");
+    if (dateRangeRow) {
+      dateRangeRow.style.display = scopeSelect.value === "date-range" ? "grid" : "none";
+    }
+    updateWhatsAppAttendancePreview();
+  });
+
+  targetSelect?.addEventListener("change", () => {
+    const selectedId = targetSelect.value;
+    const phoneInput = document.getElementById("wa-att-target-phone");
+    if (selectedId === "all") {
+      if (phoneInput) phoneInput.value = "";
+    } else {
+      const student = cachedAttendanceRows.find((s) => String(s.studentId) === String(selectedId));
+      if (phoneInput && student) {
+        phoneInput.value = student.phone || "";
+      }
+    }
+    updateWhatsAppAttendancePreview();
+  });
+
+  startDateInput?.addEventListener("change", updateWhatsAppAttendancePreview);
+  endDateInput?.addEventListener("change", updateWhatsAppAttendancePreview);
+  optSummary?.addEventListener("change", updateWhatsAppAttendancePreview);
+  optAdmn?.addEventListener("change", updateWhatsAppAttendancePreview);
+  sortSelect?.addEventListener("change", updateWhatsAppAttendancePreview);
+
+  copyBtn?.addEventListener("click", async () => {
+    const text = document.getElementById("wa-att-message-text")?.value || "";
+    if (!text.trim()) {
+      toast.error("No message to copy.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Attendance WhatsApp message copied to clipboard!");
+    } catch (_) {
+      const textarea = document.getElementById("wa-att-message-text");
+      if (textarea) {
+        textarea.select();
+        document.execCommand("copy");
+        toast.success("Attendance WhatsApp message copied to clipboard!");
+      } else {
+        toast.error("Failed to copy message.");
+      }
+    }
+  });
+
+  sendBtn?.addEventListener("click", () => {
+    const text = document.getElementById("wa-att-message-text")?.value || "";
+    if (!text.trim()) {
+      toast.error("No message to send.");
+      return;
+    }
+    const phone = document.getElementById("wa-att-target-phone")?.value || "";
+    const cleanPhone = (phone || "").replace(/[^0-9]/g, "");
+    let finalPhone = cleanPhone;
+    if (cleanPhone.length === 10) {
+      finalPhone = "91" + cleanPhone;
+    }
+    const encoded = encodeURIComponent(text);
+    const url = finalPhone
+      ? `https://api.whatsapp.com/send?phone=${finalPhone}&text=${encoded}`
+      : `https://api.whatsapp.com/send?text=${encoded}`;
+    window.open(url, "_blank");
   });
 }
 
@@ -556,6 +877,13 @@ function renderRosterTable(roster) {
               placeholder="e.g. sick, arrived 15m late..."
               style="min-height:34px; font-size:var(--fs-xs);" />
           </td>
+          <td style="text-align:center;">
+            <button type="button" class="btn btn-ghost btn-xs btn-wa-single-student" data-student-id="${st.studentId}" title="Share ${escapeHtml(st.name)}'s attendance on WhatsApp" style="color:#25D366; padding:3px 8px; border-radius:var(--r-sm); border:1px solid rgba(37,211,102,0.3); display:inline-flex; align-items:center; justify-content:center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>
+            </button>
+          </td>
         </tr>
       `;
     })
@@ -567,6 +895,14 @@ function renderRosterTable(roster) {
       const studentId = btn.closest(".status-toggle-group").getAttribute("data-student-id");
       const chosenStatus = btn.getAttribute("data-status");
       setStudentStatus(studentId, chosenStatus);
+    });
+  });
+
+  // Attach single student WhatsApp share
+  tbody.querySelectorAll(".btn-wa-single-student").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const studentId = btn.getAttribute("data-student-id");
+      openWhatsAppAttendanceModal(studentId);
     });
   });
 

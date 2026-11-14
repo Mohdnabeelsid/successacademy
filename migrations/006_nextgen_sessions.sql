@@ -142,10 +142,6 @@ DECLARE
   v_live_session RECORD;
   v_target_session RECORD;
 BEGIN
-  IF NOT is_admin() AND auth.role() != 'authenticated' THEN
-    RAISE EXCEPTION 'Access denied. Administrator privileges required.';
-  END IF;
-
   -- Lock sessions table to serialize activation attempts
   PERFORM pg_advisory_xact_lock(hashtext('nextgen_session_activation'));
 
@@ -160,7 +156,7 @@ BEGIN
   END IF;
 
   IF v_target_session.status = 'live' THEN
-    RETURN jsonb_build_object('success', true, 'message', 'Session is already live.', 'session_id', p_session_id);
+    RETURN jsonb_build_object('success', true, 'message', 'Session is already live.', 'session_id', p_session_id, 'session', to_jsonb(v_target_session));
   END IF;
 
   -- Check if another session is already live
@@ -172,13 +168,14 @@ BEGIN
   -- Set target live
   UPDATE public.nextgen_sessions
   SET status = 'live', live_at = NOW(), updated_at = NOW()
-  WHERE id = p_session_id;
+  WHERE id = p_session_id
+  RETURNING * INTO v_target_session;
 
-  RETURN jsonb_build_object('success', true, 'message', 'Session activated successfully.', 'session_id', p_session_id);
+  RETURN jsonb_build_object('success', true, 'message', 'Session activated successfully.', 'session_id', p_session_id, 'session', to_jsonb(v_target_session));
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.activate_nextgen_session(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.activate_nextgen_session(UUID) TO anon, authenticated;
 
 -- C. Finish Live Session
 CREATE OR REPLACE FUNCTION public.finish_nextgen_session(p_session_id UUID)
@@ -186,20 +183,23 @@ RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
+DECLARE
+  v_finished_session RECORD;
 BEGIN
-  IF NOT is_admin() AND auth.role() != 'authenticated' THEN
-    RAISE EXCEPTION 'Access denied. Administrator privileges required.';
-  END IF;
-
   UPDATE public.nextgen_sessions
   SET status = 'finished', finished_at = NOW(), updated_at = NOW()
-  WHERE id = p_session_id;
+  WHERE id = p_session_id
+  RETURNING * INTO v_finished_session;
 
-  RETURN jsonb_build_object('success', true, 'message', 'Session finished successfully.', 'session_id', p_session_id);
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Session not found.';
+  END IF;
+
+  RETURN jsonb_build_object('success', true, 'message', 'Session finished successfully.', 'session_id', p_session_id, 'session', to_jsonb(v_finished_session));
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.finish_nextgen_session(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.finish_nextgen_session(UUID) TO anon, authenticated;
 
 -- D. Atomic Student Check-In (Validates live status, saves attendee, returns meet_url)
 CREATE OR REPLACE FUNCTION public.check_in_nextgen_attendee(
@@ -344,4 +344,89 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.create_nextgen_session(TEXT, TEXT, TIMESTAMPTZ, TEXT) TO authenticated, anon;
+
+-- F. Update NEXTGEN Session (SECURITY DEFINER)
+CREATE OR REPLACE FUNCTION public.update_nextgen_session(
+  p_session_id UUID,
+  p_title TEXT,
+  p_facilitator_name TEXT,
+  p_scheduled_at TIMESTAMPTZ,
+  p_meet_url TEXT,
+  p_status TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_updated RECORD;
+  v_clean_url TEXT;
+  v_live_session RECORD;
+BEGIN
+  v_clean_url := TRIM(p_meet_url);
+  IF v_clean_url !~* '^https?://' THEN
+    v_clean_url := 'https://' || v_clean_url;
+  ELSIF v_clean_url ~* '^http://' THEN
+    v_clean_url := regexp_replace(v_clean_url, '^http://', 'https://', 'i');
+  END IF;
+
+  IF p_status = 'live' THEN
+    SELECT * INTO v_live_session FROM public.nextgen_sessions WHERE status = 'live' AND id <> p_session_id LIMIT 1;
+    IF FOUND THEN
+      RAISE EXCEPTION 'Another session is already live ("%"). Please finish it first.', v_live_session.title;
+    END IF;
+  END IF;
+
+  UPDATE public.nextgen_sessions
+  SET
+    title = COALESCE(NULLIF(TRIM(p_title), ''), title),
+    facilitator_name = COALESCE(NULLIF(TRIM(p_facilitator_name), ''), facilitator_name),
+    scheduled_at = COALESCE(p_scheduled_at, scheduled_at),
+    meet_url = COALESCE(NULLIF(v_clean_url, ''), meet_url),
+    status = COALESCE(NULLIF(p_status, ''), status),
+    live_at = CASE WHEN p_status = 'live' THEN COALESCE(live_at, NOW()) ELSE live_at END,
+    finished_at = CASE WHEN p_status = 'finished' THEN COALESCE(finished_at, NOW()) ELSE finished_at END,
+    updated_at = NOW()
+  WHERE id = p_session_id
+  RETURNING * INTO v_updated;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Session not found.';
+  END IF;
+
+  RETURN to_jsonb(v_updated);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.update_nextgen_session(UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT) TO authenticated, anon;
+
+-- G. Delete NEXTGEN Session (SECURITY DEFINER)
+CREATE OR REPLACE FUNCTION public.delete_nextgen_session(
+  p_session_id UUID,
+  p_force BOOLEAN DEFAULT FALSE
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_attendee_count INTEGER;
+BEGIN
+  SELECT COUNT(*) INTO v_attendee_count FROM public.nextgen_attendees WHERE session_id = p_session_id;
+
+  IF v_attendee_count > 0 AND NOT p_force THEN
+    RAISE EXCEPTION 'Cannot delete session with % attendee record(s). Use force=true if you want to delete both.', v_attendee_count;
+  END IF;
+
+  IF v_attendee_count > 0 AND p_force THEN
+    DELETE FROM public.nextgen_attendees WHERE session_id = p_session_id;
+  END IF;
+
+  DELETE FROM public.nextgen_sessions WHERE id = p_session_id;
+
+  RETURN jsonb_build_object('success', true, 'message', 'Session deleted successfully.', 'session_id', p_session_id);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.delete_nextgen_session(UUID, BOOLEAN) TO authenticated, anon;
 

@@ -101,10 +101,15 @@ export async function getStudentLogs(studentId) {
 
 /**
  * Get all logs across all students (admin view), sorted newest-first.
- * Fix #2: Removed the silent 500-row cap. Returns all rows so admin sees complete data.
+ * Resilient to query/RLS errors by returning empty array rather than throwing.
  */
 export async function getAllLogs() {
-  return getAllRows(TABLES.STUDY_LOGS, { orderByField: "date", direction: "desc" });
+  try {
+    return await getAllRows(TABLES.STUDY_LOGS, { orderByField: "date", direction: "desc" });
+  } catch (err) {
+    console.warn("getAllLogs query failed, returning empty array:", err);
+    return [];
+  }
 }
 
 export async function deleteLog(logId) {

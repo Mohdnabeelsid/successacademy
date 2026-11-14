@@ -13,9 +13,12 @@ import {
   listTeachers,
   getTeacher,
   createTeacher,
+  createTeacherWithCredentials,
   updateTeacher,
   deleteTeacher,
   toggleTeacherStatus,
+  resetTeacherPassword,
+  randomTeacherPassword,
   listClassLogs,
   getClassLog,
   createClassLog,
@@ -38,6 +41,7 @@ let activeTab = "teachers"; // "teachers" or "logs"
 let teachersPage = 1;
 let logsPage = 1;
 const PAGE_SIZE = 15;
+let activeTeacherCreds = null;
 
 (async function init() {
   // 1. Safety timeout to guarantee loader never hangs indefinitely
@@ -182,6 +186,9 @@ function renderTeachersTable(teachers) {
           <td>${statusBadge}</td>
           <td style="text-align:right;">
             <div class="flex items-center justify-end gap-1">
+              <button type="button" class="btn btn-ghost btn-sm" data-creds-teacher="${t.id}" title="Login Credentials & Password" style="padding:0; width:30px; height:30px; min-width:30px; display:inline-flex; align-items:center; justify-content:center; color:var(--c-academic); font-size:13px;">
+                🔑
+              </button>
               <button type="button" class="btn btn-ghost btn-sm" data-view-teacher="${t.id}" title="View Teaching Profile & History" style="padding:0; width:30px; height:30px; min-width:30px; display:inline-flex; align-items:center; justify-content:center;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
@@ -399,7 +406,16 @@ function wireEvents() {
     teacherForm?.reset();
     document.getElementById("t-id").value = "";
     document.getElementById("teacher-modal-title").textContent = "Add Teacher";
+    const passInput = document.getElementById("t-password");
+    if (passInput) passInput.value = randomTeacherPassword(8);
+    const passLabel = document.getElementById("t-password-label");
+    if (passLabel) passLabel.textContent = "Initial Password (Auto-generated, editable)";
     teacherModal?.classList.add("active");
+  });
+
+  document.getElementById("generate-teacher-pass-btn")?.addEventListener("click", () => {
+    const passInput = document.getElementById("t-password");
+    if (passInput) passInput.value = randomTeacherPassword(8);
   });
 
   document.getElementById("close-teacher-modal")?.addEventListener("click", () => {
@@ -424,6 +440,7 @@ function wireEvents() {
     const email = document.getElementById("t-email").value.trim();
     const branch = document.getElementById("t-branch").value;
     const status = document.getElementById("t-status").value;
+    const password = document.getElementById("t-password")?.value.trim() || "";
 
     const rawSubjects = document.getElementById("t-subjects").value;
     const subjects = rawSubjects
@@ -442,13 +459,34 @@ function wireEvents() {
 
     try {
       if (id) {
-        await updateTeacher(id, { name, phone, email, branch, status, subjects, classes, notes });
+        await updateTeacher(id, { name, phone, email, branch, status, subjects, classes, notes, password });
         toast.success("Teacher updated successfully.");
+        teacherModal?.classList.remove("active");
+        if (password) {
+          openTeacherCredsModal({
+            teacherId: id,
+            name,
+            loginEmail: email || phone || name,
+            password,
+            phone
+          });
+        }
       } else {
-        await createTeacher({ name, phone, email, branch, status, subjects, classes, notes });
+        const creds = await createTeacherWithCredentials({
+          name,
+          phone,
+          email,
+          branch,
+          status,
+          subjects,
+          classes,
+          notes,
+          password
+        });
         toast.success("Teacher added successfully.");
+        teacherModal?.classList.remove("active");
+        openTeacherCredsModal(creds);
       }
-      teacherModal?.classList.remove("active");
       await loadTeachers(false);
     } catch (err) {
       toast.error(err.message || "Failed to save teacher.");
@@ -457,12 +495,38 @@ function wireEvents() {
     }
   });
 
-  // 5. Teachers Table Actions Click (Edit, Toggle, Delete, View Profile)
+  // 5. Teachers Table Actions Click (Edit, Toggle, Delete, View Profile, Credentials)
   document.getElementById("teachers-table-body")?.addEventListener("click", async (e) => {
+    const credsBtn = e.target.closest("[data-creds-teacher]");
     const viewBtn = e.target.closest("[data-view-teacher]");
     const editBtn = e.target.closest("[data-edit-teacher]");
     const toggleBtn = e.target.closest("[data-toggle-teacher]");
     const deleteBtn = e.target.closest("[data-delete-teacher]");
+
+    if (credsBtn) {
+      const id = credsBtn.dataset.credsTeacher;
+      try {
+        const t = await getTeacher(id);
+        if (t.password) {
+          openTeacherCredsModal({
+            teacherId: t.id,
+            name: t.name,
+            loginEmail: t.email || t.phone || t.name,
+            password: t.password,
+            phone: t.phone
+          });
+        } else {
+          // Initialize credentials for legacy faculty record
+          const creds = await resetTeacherPassword(t.id);
+          toast.success("Login password generated for teacher.");
+          openTeacherCredsModal(creds);
+          await loadTeachers(false);
+        }
+      } catch (err) {
+        toast.error(err.message || "Could not retrieve teacher credentials.");
+      }
+      return;
+    }
 
     if (viewBtn) {
       openTeacherProfileModal(viewBtn.dataset.viewTeacher);
@@ -482,6 +546,10 @@ function wireEvents() {
         document.getElementById("t-subjects").value = Array.isArray(t.subjects) ? t.subjects.join(", ") : "";
         document.getElementById("t-classes").value = Array.isArray(t.classes) ? t.classes.join(", ") : "";
         document.getElementById("t-notes").value = t.notes || "";
+        const passInput = document.getElementById("t-password");
+        if (passInput) passInput.value = t.password || "";
+        const passLabel = document.getElementById("t-password-label");
+        if (passLabel) passLabel.textContent = "Faculty Password (Leave unchanged or edit)";
         document.getElementById("teacher-modal-title").textContent = "Edit Teacher";
         teacherModal?.classList.add("active");
       } catch (err) {
@@ -729,7 +797,89 @@ function wireEvents() {
     });
   }
 
-  // 9. CSV Export Button
+  // 9. Teacher Credentials Modal Events
+  const credsModal = document.getElementById("teacher-creds-modal");
+  document.getElementById("close-teacher-creds-modal")?.addEventListener("click", () => {
+    credsModal?.classList.remove("active");
+  });
+  if (credsModal) {
+    credsModal.addEventListener("click", (e) => {
+      if (e.target === credsModal) credsModal.classList.remove("active");
+    });
+  }
+
+  document.getElementById("tcm-copy-pass-only-btn")?.addEventListener("click", async () => {
+    const pass = activeTeacherCreds?.password;
+    if (!pass) return;
+    try {
+      await navigator.clipboard.writeText(pass);
+      toast.success("Password copied to clipboard.");
+    } catch (e) {
+      toast.error("Could not copy password.");
+    }
+  });
+
+  document.getElementById("tcm-copy-all-btn")?.addEventListener("click", async () => {
+    if (!activeTeacherCreds) return;
+    const portalUrl = `${window.location.origin}/pages/teacher-login.html`;
+    const fullText =
+      `SUCCESS ACADEMY — Faculty Portal Login Credentials\n` +
+      `Teacher: ${activeTeacherCreds.name}\n` +
+      `Login ID: ${activeTeacherCreds.loginEmail}\n` +
+      `Password: ${activeTeacherCreds.password}\n` +
+      `Portal Link: ${portalUrl}\n` +
+      `Tip: You can change your password anytime after logging in from your Profile tab.`;
+
+    try {
+      await navigator.clipboard.writeText(fullText);
+      toast.success("All credentials copied to clipboard!");
+    } catch (e) {
+      toast.error("Could not copy credentials.");
+    }
+  });
+
+  document.getElementById("tcm-whatsapp-btn")?.addEventListener("click", () => {
+    if (!activeTeacherCreds) return;
+    const portalUrl = `${window.location.origin}/pages/teacher-login.html`;
+    const cleanPhone = (activeTeacherCreds.phone || "").replace(/\D/g, "");
+    const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+    const msg =
+      `*SUCCESS ACADEMY — Faculty Portal Login Credentials*\n\n` +
+      `Dear ${activeTeacherCreds.name},\n` +
+      `Here are your credentials to log in to the Faculty Portal:\n\n` +
+      `*Login ID:* ${activeTeacherCreds.loginEmail}\n` +
+      `*Password:* ${activeTeacherCreds.password}\n\n` +
+      `*Portal Link:* ${portalUrl}\n\n` +
+      `You can record daily class diary logs, take attendance, view timetables, and manage marks directly on this portal.`;
+
+    const url = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+    window.open(url, "_blank");
+  });
+
+  document.getElementById("tcm-reset-new-btn")?.addEventListener("click", async () => {
+    if (!activeTeacherCreds?.teacherId) return;
+    const confirmed = await showConfirmModal({
+      title: "Reset Faculty Password",
+      message: `Generate a new random password for ${activeTeacherCreds.name}? The previous password will stop working immediately.`,
+      confirmText: "Reset Password",
+      confirmVariant: "danger"
+    });
+    if (!confirmed) return;
+
+    try {
+      const updated = await resetTeacherPassword(activeTeacherCreds.teacherId);
+      openTeacherCredsModal(updated);
+      toast.success("New password generated successfully!");
+      await loadTeachers(false);
+    } catch (err) {
+      toast.error(err.message || "Failed to reset password.");
+    }
+  });
+
+  // 10. CSV Export Button
   document.getElementById("export-logs-csv-btn")?.addEventListener("click", () => {
     if (!allClassLogs.length) {
       toast.error("No class logs to export.");
@@ -850,6 +1000,33 @@ async function openTeacherProfileModal(teacherId) {
     console.error("Error opening teacher profile:", err);
     toast.error("Could not load teacher profile.");
   }
+}
+
+// ==========================================================================
+// TEACHER CREDENTIALS MODAL
+// ==========================================================================
+
+function openTeacherCredsModal(creds) {
+  const modal = document.getElementById("teacher-creds-modal");
+  if (!modal) return;
+
+  activeTeacherCreds = {
+    teacherId: creds.id || creds.teacherId,
+    name: creds.name || "Faculty Member",
+    loginEmail: creds.loginEmail || creds.email || creds.phone || "faculty@successacademy.app",
+    password: creds.password || "—",
+    phone: creds.phone || ""
+  };
+
+  const nameEl = document.getElementById("tcm-name");
+  const loginIdEl = document.getElementById("tcm-login-id");
+  const passEl = document.getElementById("tcm-password");
+
+  if (nameEl) nameEl.textContent = activeTeacherCreds.name;
+  if (loginIdEl) loginIdEl.textContent = activeTeacherCreds.loginEmail;
+  if (passEl) passEl.textContent = activeTeacherCreds.password;
+
+  modal.classList.add("active");
 }
 
 // ==========================================================================

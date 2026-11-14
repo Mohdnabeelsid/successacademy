@@ -170,6 +170,15 @@
           </div>
         </div>
         <div class="topbar-actions flex items-center gap-2">
+          <button class="btn btn-secondary btn-sm" id="btn-open-wa-attendance-modal" style="border:1.5px solid #25D366; color:#128C7E; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Share attendance statistics">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+            </svg>
+            <span>WhatsApp Attendance</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-open-wa-classwise-modal" style="color:#128C7E; font-weight:700; border:1px solid rgba(37,211,102,0.3); display:inline-flex; align-items:center; gap:5px;" title="Send class-wise attendance report">
+            🌐 Class-Wise WhatsApp
+          </button>
           <button class="btn btn-ghost btn-sm" id="btn-create-session-modal">
             ➕ New Session
           </button>
@@ -253,6 +262,12 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
+              <button type="button" class="btn btn-sm" id="btn-active-session-wa-stats" style="background:#0F9473; color:#fff; border:none; font-weight:600; display:inline-flex; align-items:center; gap:6px;" title="Share attendance statistics (name, present, absent, percentage)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                </svg>
+                <span>Share Attendance Stats</span>
+              </button>
               <button type="button" class="btn btn-sm" id="btn-share-whatsapp-absentees" style="background:#25D366; color:#fff; border:none; font-weight:600; display:inline-flex; align-items:center; gap:6px;" title="Share absent students on WhatsApp">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
@@ -311,6 +326,9 @@
               <button class="btn btn-ghost btn-sm" id="btn-mark-all-absent" title="Mark all displayed students as Absent">
                 ❌ Mark All Absent
               </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-roster-share-stats" style="color:#128C7E; font-weight:700; border-color:rgba(37,211,102,0.3); display:inline-flex; align-items:center; gap:5px;" title="Share student attendance statistics (name, present, absent, percentage)">
+                📊 Attendance Stats
+              </button>
               <button type="button" class="btn btn-ghost btn-sm" id="btn-roster-share-wa" style="color:#25D366; font-weight:600; border-color:rgba(37,211,102,0.3); display:inline-flex; align-items:center; gap:5px;" title="Share absent students on WhatsApp">
                 💬 WhatsApp Absentees
               </button>
@@ -329,11 +347,12 @@
                   <th>Student Name</th>
                   <th style="width:230px;">Attendance Status</th>
                   <th style="min-width:200px;">Remarks (Optional)</th>
+                  <th style="width:70px; text-align:center;">Share</th>
                 </tr>
               </thead>
               <tbody id="attendance-roster-body">
                 <tr>
-                  <td colspan="5">
+                  <td colspan="6">
                     <div class="empty-state" style="padding:var(--sp-6);">
                       <h4>Select or create a session</h4>
                       <p style="color:var(--c-text-muted); font-size:var(--fs-xs); margin-top:4px;">
@@ -476,6 +495,140 @@
               <span>Open in WhatsApp</span>
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WhatsApp Attendance Statistics Sharing Modal -->
+  <div class="modal-overlay" id="whatsapp-attendance-modal">
+    <div class="modal" style="max-width:680px; width:92%; max-height:92vh; display:flex; flex-direction:column;">
+      <div class="modal-header flex items-center justify-between" style="border-bottom:1px solid var(--c-border); padding-bottom:var(--sp-3); flex-shrink:0;">
+        <div class="flex items-center gap-2">
+          <div style="background:#25D366; color:#fff; width:38px; height:38px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 style="margin:0; font-size:1.15rem;" id="wa-att-modal-title">Share Attendance via WhatsApp</h3>
+            <span style="font-size:var(--fs-xs); color:var(--c-text-muted);" id="wa-att-modal-sub">Student name, present count, absent count, and attendance percentage</span>
+          </div>
+        </div>
+        <button class="btn-icon" id="close-wa-att-modal" aria-label="Close modal">✕</button>
+      </div>
+
+      <div style="flex:1; overflow-y:auto; padding:var(--sp-4) 0; display:flex; flex-direction:column; gap:var(--sp-3);">
+        <!-- Mode & Scope Selector -->
+        <div style="background:var(--surface-1); border:1px solid var(--c-border); border-radius:var(--r-md); padding:12px 14px;">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; align-items:center;">
+            <div>
+              <label for="wa-att-class-select" style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted); text-transform:uppercase; letter-spacing:0.04em; display:block; margin-bottom:4px;">
+                Target Class / Scope
+              </label>
+              <select id="wa-att-class-select" style="width:100%; padding:6px 10px; font-size:var(--fs-xs); font-weight:600; border-radius:var(--r-md); border:1.5px solid var(--c-border); background:var(--surface-0);">
+                <option value="current">Current Class (Class 10)</option>
+                <option value="all-detailed">🌐 All Classes (Class-Wise Detailed)</option>
+                <option value="all-overview">📊 All Classes (Class Summary Overview)</option>
+                <option value="10">Class 10</option>
+                <option value="9">Class 9</option>
+                <option value="8">Class 8</option>
+                <option value="7">Class 7</option>
+                <option value="6">Class 6</option>
+                <option value="5">Class 5</option>
+                <option value="11 Science">Class 11 Science</option>
+                <option value="11 Commerce">Class 11 Commerce</option>
+                <option value="12 Science">Class 12 Science</option>
+                <option value="12 Commerce">Class 12 Commerce</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="wa-att-scope-select" style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted); text-transform:uppercase; letter-spacing:0.04em; display:block; margin-bottom:4px;">
+                Period / Date Range
+              </label>
+              <select id="wa-att-scope-select" style="width:100%; padding:6px 10px; font-size:var(--fs-xs); font-weight:600; border-radius:var(--r-md); border:1.5px solid var(--c-border); background:var(--surface-0);">
+                <option value="cumulative">All Sessions to Date (Cumulative)</option>
+                <option value="session">Current Loaded Session Only</option>
+                <option value="date-range">Custom Date Range...</option>
+              </select>
+            </div>
+
+            <div id="wa-att-student-container">
+              <label for="wa-att-target-student" style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted); text-transform:uppercase; letter-spacing:0.04em; display:block; margin-bottom:4px;">
+                Target Student(s)
+              </label>
+              <select id="wa-att-target-student" style="width:100%; padding:6px 10px; font-size:var(--fs-xs); font-weight:600; border-radius:var(--r-md); border:1.5px solid var(--c-border); background:var(--surface-0);">
+                <option value="all">📢 All Students in Class</option>
+                <!-- Populated dynamically with students -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Custom Date Range Sub-row (Hidden by default) -->
+          <div id="wa-att-daterange-row" style="display:none; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px; padding-top:10px; border-top:1px dashed var(--c-border);">
+            <div>
+              <label style="font-size:11px; font-weight:600; color:var(--c-text-muted); display:block; margin-bottom:2px;">Start Date</label>
+              <input type="date" id="wa-att-start-date" style="font-size:var(--fs-xs); padding:4px 8px; width:100%;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:600; color:var(--c-text-muted); display:block; margin-bottom:2px;">End Date</label>
+              <input type="date" id="wa-att-end-date" style="font-size:var(--fs-xs); padding:4px 8px; width:100%;">
+            </div>
+          </div>
+
+          <!-- Options Checkboxes -->
+          <div style="display:flex; flex-wrap:wrap; gap:16px; margin-top:12px; padding-top:10px; border-top:1px solid var(--c-border); font-size:var(--fs-xs);">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="wa-att-opt-summary" checked>
+              <span>Include Class Average / Header</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="wa-att-opt-admn" checked>
+              <span>Include Admission Numbers</span>
+            </label>
+            <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+              <span style="color:var(--c-text-muted);">Sort:</span>
+              <select id="wa-att-sort-select" style="font-size:11px; padding:2px 6px; border:1px solid var(--c-border); border-radius:4px; background:var(--surface-0);">
+                <option value="alpha">A-Z Name</option>
+                <option value="percent-asc">Attendance Low to High</option>
+                <option value="percent-desc">Attendance High to Low</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Phone Input for direct chat -->
+        <div class="field" style="margin:0;">
+          <label for="wa-att-target-phone" style="font-size:var(--fs-xs); font-weight:600; display:flex; justify-content:space-between;">
+            <span>Target WhatsApp Number (Optional)</span>
+            <span style="color:var(--c-text-muted); font-weight:normal;">Leave blank to pick chat inside WhatsApp</span>
+          </label>
+          <input type="tel" id="wa-att-target-phone" placeholder="e.g. 919876543210 (or auto-filled for single student)" style="font-size:var(--fs-xs);">
+        </div>
+
+        <!-- Live Message Textarea -->
+        <div class="field" style="margin:0; flex:1; display:flex; flex-direction:column;">
+          <label for="wa-att-message-text" style="font-size:var(--fs-xs); font-weight:600; display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span>Custom WhatsApp Message (Editable)</span>
+            <span style="color:var(--c-primary); font-size:11px;">Includes name, present count, absent count &amp; percentage</span>
+          </label>
+          <textarea id="wa-att-message-text" rows="12" style="font-family:monospace; font-size:12px; line-height:1.5; resize:vertical; padding:10px 12px; border-radius:var(--r-md); border:1.5px solid var(--c-border); background:var(--surface-0);" placeholder="Generating attendance message..."></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between" style="margin-top:var(--sp-2); border-top:1px solid var(--c-border); padding-top:var(--sp-3); flex-shrink:0; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-wa-att">Close</button>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-wa-att" style="display:inline-flex; align-items:center; gap:6px;">
+            📋 Copy Message
+          </button>
+          <button type="button" class="btn btn-sm" id="btn-send-wa-att" style="background:#25D366; color:#fff; border:none; font-weight:600; display:inline-flex; align-items:center; gap:6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+            </svg>
+            <span>Open in WhatsApp</span>
+          </button>
         </div>
       </div>
     </div>

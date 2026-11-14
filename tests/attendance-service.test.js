@@ -9,6 +9,10 @@ import {
   formatClassStandard,
   getTimeSlotDescription,
   generateSessionAbsenteesWhatsAppMessage,
+  generateAttendanceStatsWhatsAppMessage,
+  generateClassWiseAttendanceWhatsAppMessage,
+  generateSingleStudentAttendanceWhatsAppMessage,
+  generateAttendanceStatsWhatsAppUrl,
   ATTENDANCE_STATUS,
   markAttendance,
   createAttendanceSession,
@@ -489,6 +493,181 @@ console.log("\n--- 11. WhatsApp Absentees Sharing Message Format ---");
   // 11.5 Empty absentees fallback
   const emptyMsg = generateSessionAbsenteesWhatsAppMessage(session, []);
   assert(emptyMsg.includes("No absentees today! 🎉"), "Empty absentees displays friendly status");
+}
+
+// --------------------------------------------------------------------------
+// 12. WhatsApp Attendance Statistics Message Format Tests
+// --------------------------------------------------------------------------
+console.log("\n--- 12. WhatsApp Attendance Statistics Sharing Message Format ---");
+{
+  const sampleStudents = [
+    {
+      name: "Devika Suresh",
+      admissionNumber: "ADM-103",
+      present: 15,
+      absent: 5,
+      attendancePercentage: 75.0,
+      totalSessions: 20
+    },
+    {
+      name: "Aadhil Mohammed",
+      admissionNumber: "ADM-101",
+      present: 19,
+      absent: 1,
+      attendancePercentage: 95.0,
+      totalSessions: 20
+    },
+    {
+      name: "Bilal Ahmed",
+      admissionNumber: "ADM-102",
+      present: 18,
+      absent: 2,
+      attendancePercentage: 90.0,
+      totalSessions: 20
+    }
+  ];
+
+  // 12.1 Class Attendance Summary WhatsApp Message
+  const classMsg = generateAttendanceStatsWhatsAppMessage({
+    class: "10",
+    branch: "MAN",
+    title: "Cumulative (20 Sessions Held)",
+    rows: sampleStudents,
+    options: {
+      includeSummary: true,
+      includeAdmn: true,
+      sortBy: "alpha"
+    }
+  });
+
+  assert(classMsg.includes("SUCCESS ACADEMY — ATTENDANCE REPORT"), "Message contains proper header");
+  assert(classMsg.includes("10th Standard (Mannancherry Branch)"), "Message shows class and branch");
+  assert(classMsg.includes("Cumulative (20 Sessions Held)"), "Message displays period / session info");
+  assert(classMsg.includes("Class Average Attendance:* *86.7%*"), "Calculates and includes class average attendance");
+
+  // Check required contents for each student: name, present, absent, and percentage
+  assert(classMsg.includes("*Aadhil Mohammed* (ADM-101)"), "Contains student 1 name and admission number");
+  assert(classMsg.includes("Present: *19* | Absent: *1* | Attendance: *95.0%*"), "Contains student 1 present, absent, and percentage");
+
+  assert(classMsg.includes("*Bilal Ahmed* (ADM-102)"), "Contains student 2 name and admission number");
+  assert(classMsg.includes("Present: *18* | Absent: *2* | Attendance: *90.0%*"), "Contains student 2 present, absent, and percentage");
+
+  assert(classMsg.includes("*Devika Suresh* (ADM-103)"), "Contains student 3 name and admission number");
+  assert(classMsg.includes("Present: *15* | Absent: *5* | Attendance: *75.0%*"), "Contains student 3 present, absent, and percentage");
+
+  // Verify A-Z alphabetical ordering by default
+  const posAadhil = classMsg.indexOf("Aadhil Mohammed");
+  const posBilal = classMsg.indexOf("Bilal Ahmed");
+  const posDevika = classMsg.indexOf("Devika Suresh");
+
+  assert(posAadhil < posBilal && posBilal < posDevika, "Students are sorted alphabetically A-Z (Aadhil -> Bilal -> Devika)");
+
+  // 12.2 Percentage-based sorting
+  const descMsg = generateAttendanceStatsWhatsAppMessage({
+    class: "10",
+    branch: "MAN",
+    rows: sampleStudents,
+    options: { sortBy: "percent-desc" }
+  });
+
+  const posDescAadhil = descMsg.indexOf("Aadhil Mohammed");
+  const posDescBilal = descMsg.indexOf("Bilal Ahmed");
+  const posDescDevika = descMsg.indexOf("Devika Suresh");
+
+  assert(posDescAadhil < posDescBilal && posDescBilal < posDescDevika, "percent-desc sorts highest percentage first (95% -> 90% -> 75%)");
+
+  const ascMsg = generateAttendanceStatsWhatsAppMessage({
+    class: "10",
+    branch: "MAN",
+    rows: sampleStudents,
+    options: { sortBy: "percent-asc" }
+  });
+
+  const posAscDevika = ascMsg.indexOf("Devika Suresh");
+  const posAscBilal = ascMsg.indexOf("Bilal Ahmed");
+  const posAscAadhil = ascMsg.indexOf("Aadhil Mohammed");
+
+  assert(posAscDevika < posAscBilal && posAscBilal < posAscAadhil, "percent-asc sorts lowest percentage first (75% -> 90% -> 95%)");
+
+  // 12.3 Single Student Attendance Message
+  const singleStudent = {
+    name: "Aadhil Mohammed",
+    admissionNumber: "ADM-101",
+    class: "10",
+    branch: "MAN",
+    parentName: "Farook",
+    present: 19,
+    absent: 1,
+    attendancePercentage: 95.0,
+    totalSessions: 20
+  };
+
+  const singleMsg = generateSingleStudentAttendanceWhatsAppMessage(singleStudent);
+
+  assert(singleMsg.includes("SUCCESS ACADEMY — ATTENDANCE UPDATE"), "Single student message contains proper header");
+  assert(singleMsg.includes("Dear Farook,"), "Greets parent by name");
+  assert(singleMsg.includes("*Aadhil Mohammed*"), "Includes student name");
+  assert(singleMsg.includes("No. of Present:* *19*"), "Includes number of present");
+  assert(singleMsg.includes("No. of Absent:* *1*"), "Includes number of absent");
+  assert(singleMsg.includes("Attendance Rate:* *95.0%*"), "Includes attendance percentage");
+
+  // 12.4 WhatsApp URL Generation
+  const genericUrl = generateAttendanceStatsWhatsAppUrl({ class: "10", branch: "MAN", rows: sampleStudents }, "");
+  assert(genericUrl.startsWith("https://api.whatsapp.com/send?text="), "Generic URL generated without phone");
+
+  const directUrl = generateAttendanceStatsWhatsAppUrl({ class: "10", branch: "MAN", rows: sampleStudents }, "9876543210");
+  assert(directUrl.includes("wa.me/919876543210"), "Direct phone URL prefixes country code 91");
+
+  // 12.5 Class-Wise Detailed WhatsApp Message across multiple classes
+  const multiClassStudents = [
+    { name: "Devika Suresh", admissionNumber: "ADM-103", class: "10", present: 15, absent: 5, attendancePercentage: 75.0 },
+    { name: "Aadhil Mohammed", admissionNumber: "ADM-101", class: "10", present: 19, absent: 1, attendancePercentage: 95.0 },
+    { name: "Faheem Ali", admissionNumber: "ADM-201", class: "9", present: 18, absent: 2, attendancePercentage: 90.0 },
+    { name: "Hiba Mariam", admissionNumber: "ADM-202", class: "9", present: 20, absent: 0, attendancePercentage: 100.0 }
+  ];
+
+  const classWiseMsg = generateClassWiseAttendanceWhatsAppMessage({
+    branch: "MAN",
+    title: "Cumulative Academic Year",
+    rows: multiClassStudents,
+    options: {
+      includeSummary: true,
+      includeAdmn: true,
+      sortBy: "alpha",
+      mode: "detailed"
+    }
+  });
+
+  assert(classWiseMsg.includes("CLASS-WISE ATTENDANCE REPORT"), "Class-wise message has proper header");
+  assert(classWiseMsg.includes("10TH STANDARD"), "Contains 10th Standard class section");
+  assert(classWiseMsg.includes("9TH STANDARD"), "Contains 9th Standard class section");
+
+  // Students in Class 10
+  assert(classWiseMsg.includes("*Aadhil Mohammed*"), "Contains Class 10 student Aadhil");
+  assert(classWiseMsg.includes("Present: *19* | Absent: *1* | Attendance: *95.0%*"), "Contains Class 10 student stats with present, absent, pct");
+
+  // Students in Class 9
+  assert(classWiseMsg.includes("*Faheem Ali*"), "Contains Class 9 student Faheem");
+  assert(classWiseMsg.includes("Present: *18* | Absent: *2* | Attendance: *90.0%*"), "Contains Class 9 student stats with present, absent, pct");
+
+  // 12.6 Class-Wise Overview Mode
+  const overviewMsg = generateClassWiseAttendanceWhatsAppMessage({
+    branch: "MAN",
+    rows: multiClassStudents,
+    options: { mode: "overview" }
+  });
+
+  assert(overviewMsg.includes("CLASS-WISE SUMMARY:"), "Overview message contains summary header");
+  assert(overviewMsg.includes("10th Standard:* 2 Students"), "Overview includes 10th Standard student count");
+  assert(overviewMsg.includes("9th Standard:* 2 Students"), "Overview includes 9th Standard student count");
+
+  // 12.7 Routing through generateAttendanceStatsWhatsAppMessage with class: 'all'
+  const routedMsg = generateAttendanceStatsWhatsAppMessage({
+    class: "all",
+    branch: "MAN",
+    rows: multiClassStudents
+  });
+  assert(routedMsg.includes("CLASS-WISE ATTENDANCE REPORT"), "class='all' automatically routes to class-wise generator");
 }
 
 console.log(`\n================================================================`);

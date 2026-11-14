@@ -89,6 +89,7 @@ function formatISTDateTime(isoStr) {
   if (!isoStr) return "—";
   try {
     const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return "—";
     return d.toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata",
       day: "numeric",
@@ -387,11 +388,11 @@ function renderSessionsTable() {
         <td>
           <div style="font-weight:700; color:var(--c-text); font-size:13px;">${escapeHtml(session.title)}</div>
           <div style="font-size:11px; color:var(--c-text-muted); margin-top:2px;">
-            Facilitator: <strong>${escapeHtml(facilitator)}</strong>
+            Facilitator: <strong>${escapeHtml(facilitator || "Not assigned")}</strong>
           </div>
         </td>
         <td>
-          <div style="font-size:12px; font-weight:600;">${formatISTDateTime(scheduledAt)}</div>
+          <div style="font-size:12px; font-weight:600;">${scheduledAt ? formatISTDateTime(scheduledAt) : "—"}</div>
           ${countdownBadge}
         </td>
         <td>${statusBadge}</td>
@@ -538,22 +539,39 @@ async function handleSaveSession(e) {
       const updateData = {
         title,
         facilitator_name,
+        facilitatorName: facilitator_name,
         scheduled_at,
-        meet_url: cleanMeetUrl
+        scheduledAt: scheduled_at,
+        meet_url: cleanMeetUrl,
+        meetUrl: cleanMeetUrl
       };
       if (modalSessionStatus && modalSessionStatus.value) {
         updateData.status = modalSessionStatus.value;
       }
-      await updateNextgenSession(id, updateData);
+      const updated = await updateNextgenSession(id, updateData);
+
+      // Immediately update in-memory array for instantaneous frontend response
+      const idx = allSessions.findIndex(s => s.id === id);
+      if (idx !== -1) {
+        allSessions[idx] = { ...allSessions[idx], ...updated, ...updateData };
+      }
+      renderSessionsTable();
       toast.success("NEXTGEN session updated successfully.");
     } else {
-      await createNextgenSession({
+      const created = await createNextgenSession({
         title,
         facilitator_name,
+        facilitatorName: facilitator_name,
         scheduled_at,
+        scheduledAt: scheduled_at,
         meet_url: cleanMeetUrl,
+        meetUrl: cleanMeetUrl,
         created_by: currentAdmin?.id || currentAdmin?.uid || null
       });
+      if (created) {
+        allSessions.unshift(created);
+        renderSessionsTable();
+      }
       toast.success("NEXTGEN session scheduled successfully.");
     }
 
@@ -594,7 +612,16 @@ async function handleActivateSession(id) {
   if (!confirmed) return;
 
   try {
-    await activateNextgenSession(id);
+    const updated = await activateNextgenSession(id);
+    allSessions.forEach(s => {
+      if (s.id === id) {
+        s.status = "live";
+        if (updated) Object.assign(s, updated);
+      } else if (s.status === "live") {
+        s.status = "scheduled";
+      }
+    });
+    renderSessionsTable();
     toast.success(`Session "${session.title}" is now LIVE!`);
     await refreshData();
   } catch (err) {
@@ -618,7 +645,13 @@ async function handleFinishSession(id) {
   if (!confirmed) return;
 
   try {
-    await finishNextgenSession(id);
+    const updated = await finishNextgenSession(id);
+    const target = allSessions.find(s => s.id === id);
+    if (target) {
+      target.status = "finished";
+      if (updated) Object.assign(target, updated);
+    }
+    renderSessionsTable();
     toast.success(`Session "${session.title}" marked as finished.`);
     await refreshData();
   } catch (err) {
@@ -655,6 +688,8 @@ async function handleDeleteSession(id) {
 
   try {
     await deleteNextgenSession(id, { force: true });
+    allSessions = allSessions.filter(s => s.id !== id);
+    renderSessionsTable();
     toast.success(`Session "${session.title}" deleted successfully.`);
     closeSessionModal();
     await refreshData();

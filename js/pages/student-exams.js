@@ -10,7 +10,8 @@ import {
   listExams,
   getExamMarksForStudent,
   upsertExamMark,
-  calcGrade
+  calcGrade,
+  calcTerminalExamSummary
 } from "../services/exam-service.js";
 import { calculateGrade } from "../services/grading-service.js";
 import { formatLogDate, format12Hour, getISTTodayIso } from "../utils/date-time.js";
@@ -71,7 +72,10 @@ async function refreshData() {
   ]);
 
   classExams = examsData;
-  studentMarks = marksData;
+
+  // Security & Lifecycle Gate: Students only see published marks!
+  const publishedExamIds = new Set(examsData.filter((e) => e.isPublished).map((e) => e.id));
+  studentMarks = marksData.filter((m) => publishedExamIds.has(m.examId));
 
   updateStudentStats();
   renderResultsTable();
@@ -167,11 +171,42 @@ function updateStudentStats() {
 function renderResultsTable() {
   const tbody = document.getElementById("student-results-body");
   if (!studentMarks.length) {
-    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><h4>No exam marks recorded yet</h4>Click "Enter My Exam Marks" above to submit your scores.</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><h4>No official exam results published yet</h4>Once your teachers finalize and publish examination marks, your scorecards and report card will appear here.</div></td></tr>`;
+    const existingBanner = document.getElementById("terminal-results-banner");
+    if (existingBanner) existingBanner.remove();
     return;
   }
 
   const examMap = Object.fromEntries(classExams.map((e) => [e.id, e]));
+
+  // Multi-subject terminal summary calculation
+  const summary = calcTerminalExamSummary(studentMarks, classExams);
+
+  // Render or update Summary Banner above results table
+  let banner = document.getElementById("terminal-results-banner");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "terminal-results-banner";
+    const tableCard = document.querySelector("#tab-content-results .card");
+    if (tableCard && tableCard.parentNode) {
+      tableCard.parentNode.insertBefore(banner, tableCard);
+    }
+  }
+
+  banner.innerHTML = `
+    <div style="padding:14px 18px; margin-bottom:16px; background:linear-gradient(135deg, rgba(15,161,93,0.08) 0%, rgba(46,76,140,0.06) 100%); border:1.5px solid rgba(15,161,93,0.3); border-radius:var(--r-md); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <div style="font-size:11px; font-weight:800; color:#0FA15D; text-transform:uppercase; letter-spacing:0.04em;">Official Academic Performance Record</div>
+        <div style="font-size:15px; font-weight:800; color:var(--c-text); margin-top:2px;">Cumulative Score: ${summary.totalObtained} / ${summary.totalMax} (${summary.percentage}%)</div>
+        <div style="font-size:12px; color:var(--c-text-muted); margin-top:2px;">
+          Overall Grade: <strong>${summary.grade.grade}</strong> · Passed: <strong>${summary.passedSubjectsCount}</strong> of ${summary.subjectsCount} subjects · Status: <span style="color:${summary.passed ? 'var(--c-success)' : 'var(--c-danger)'}; font-weight:700;">${summary.status}</span>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-print-banner-rc" style="background:#0FA15D; border-color:#0FA15D; font-weight:700;">
+        📄 Print Official Report Card
+      </button>
+    </div>
+  `;
 
   // Sort marks by exam date descending
   const sorted = [...studentMarks].sort((a, b) => {
@@ -204,7 +239,7 @@ function renderResultsTable() {
           <td><span class="badge badge-warning" style="background:#FEF2F2; color:#DC2626; border:1px solid #FCA5A5;">Absent</span></td>
           <td><span style="color:var(--c-danger); font-weight:700; font-size:11px;">ABSENT</span></td>
           <td style="text-align:right;">
-            <button class="btn btn-ghost btn-sm" data-edit-mark="${m.examId}" data-subject="${escapeHtml(subject)}" style="padding:4px 8px;">Edit</button>
+            <button class="btn btn-ghost btn-sm" data-view-rc="${escapeHtml(examTitle)}" style="padding:4px 8px; color:var(--c-primary); font-weight:600;">📄 Scorecard</button>
           </td>
         </tr>`;
       }
@@ -233,46 +268,47 @@ function renderResultsTable() {
             : '<span class="badge badge-danger" style="font-size:11px;">Needs Focus</span>'}
         </td>
         <td style="text-align:right;">
-          <button class="btn btn-ghost btn-sm" data-edit-mark="${m.examId}" data-subject="${escapeHtml(subject)}" style="padding:4px 8px;">Edit</button>
+          <button class="btn btn-ghost btn-sm" data-view-rc="${escapeHtml(examTitle)}" style="padding:4px 8px; color:var(--c-primary); font-weight:600;">📄 Scorecard</button>
         </td>
       </tr>`;
     })
     .join("");
 }
 
-// Fix #3: show only exams scheduled on or after today, not all ungraded exams.
-// Previously, any exam without a student mark appeared as "upcoming" even if it
-// happened months ago.
 function renderUpcomingTable() {
   const tbody = document.getElementById("upcoming-exams-body");
-  const gradedExamIds = new Set(studentMarks.map((m) => m.examId));
-  const today = getISTTodayIso(); // e.g. "2026-09-03"
+  const today = getISTTodayIso();
 
   const upcoming = classExams.filter(
-    (e) => !gradedExamIds.has(e.id) && (e.examDate || "") >= today
+    (e) => e.status !== "cancelled" && !e.isPublished && (e.examDate || "") >= today
   );
 
   if (!upcoming.length) {
-    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><h4>All caught up!</h4>No upcoming exams scheduled for Class ${escapeHtml(student.class)}.</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><h4>All caught up!</h4>No upcoming exams currently scheduled for Class ${escapeHtml(student.class)}.</div></td></tr>`;
     return;
   }
 
   tbody.innerHTML = upcoming
     .map((e) => {
       const formattedDate = formatLogDate(e.examDate);
-      const timeDisplay = e.startTime ? ` · ${format12Hour(e.startTime)}` : "";
+      let timeDisplay = "Standard (60 mins)";
+      if (e.startTime) {
+        const startStr = format12Hour(e.startTime);
+        const endStr = e.endTime ? ` – ${format12Hour(e.endTime)}` : "";
+        timeDisplay = `${startStr}${endStr} (${e.durationMinutes || 60}m)`;
+      } else if (e.durationMinutes) {
+        timeDisplay = `${e.durationMinutes} mins`;
+      }
 
       return `
       <tr>
         <td><div style="font-weight:700;">${escapeHtml(e.title)}</div></td>
         <td>${getExamTypeBadge(e.examType)}</td>
         <td><strong>${escapeHtml(e.subject)}</strong></td>
-        <td>${formattedDate}${timeDisplay}</td>
+        <td>${formattedDate} · <span style="font-size:11px; color:var(--c-text-muted);">${timeDisplay}</span></td>
         <td><strong>${e.maxMarks}</strong> (Pass: ${e.passingMarks})</td>
         <td style="text-align:right;">
-          <button class="btn btn-primary btn-sm" data-enter-exam="${e.id}" style="padding:6px 12px;">
-            ✍️ Enter Marks
-          </button>
+          <span class="badge badge-ghost" style="text-transform:capitalize;">${e.status || "Scheduled"}</span>
         </td>
       </tr>`;
     })
@@ -403,14 +439,42 @@ function wireEvents() {
   cancelModalBtn?.addEventListener("click", closeModal);
   modal?.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
 
-  // Table click delegation for Edit / Enter Marks
+  // Table click delegation for Edit / Enter Marks / Report Cards
   document.getElementById("student-results-body")?.addEventListener("click", (e) => {
+    const rcBtn = e.target.closest("[data-view-rc]");
+    if (rcBtn) {
+      openReportCardModal(rcBtn.dataset.viewRc);
+      return;
+    }
+
     const editBtn = e.target.closest("[data-edit-mark]");
     if (editBtn) {
       const examId = editBtn.dataset.editMark;
       const exam = classExams.find((x) => x.id === examId);
       openModal(exam ? exam.title : "");
     }
+  });
+
+  // Summary Banner Report Card click delegation
+  document.getElementById("tab-content-results")?.addEventListener("click", (e) => {
+    if (e.target.closest("#btn-print-banner-rc")) {
+      openReportCardModal();
+    }
+  });
+
+  // Topbar Official Report Card Button
+  document.getElementById("view-report-card-btn")?.addEventListener("click", () => {
+    openReportCardModal();
+  });
+
+  // Report Card Modal Controls
+  const rcModal = document.getElementById("report-card-modal");
+  const closeRcModal = () => rcModal?.classList.remove("active");
+  document.getElementById("close-report-card-modal")?.addEventListener("click", closeRcModal);
+  document.getElementById("close-rc-btn")?.addEventListener("click", closeRcModal);
+  rcModal?.addEventListener("click", (e) => { if (e.target === rcModal) closeRcModal(); });
+  document.getElementById("print-rc-btn")?.addEventListener("click", () => {
+    window.print();
   });
 
   document.getElementById("upcoming-exams-body")?.addEventListener("click", (e) => {
@@ -658,4 +722,65 @@ function updateModalTotalSummary() {
     const res = calculateGrade(totalObtained, totalMax);
     summaryEl.innerHTML = `Total: <strong>${totalObtained} / ${totalMax}</strong> (${res.percentageFormatted} · <span class="badge" style="background:${res.colorHex}18; color:${res.colorHex}; border:1px solid ${res.colorHex}44; font-weight:800;">${res.grade}</span>)`;
   }
+}
+
+function openReportCardModal(title = "") {
+  if (!studentMarks.length) {
+    toast.info("No published examination records to generate report card.");
+    return;
+  }
+
+  const examMap = Object.fromEntries(classExams.map((e) => [e.id, e]));
+  let targetMarks = studentMarks;
+  let displayTitle = title || "Official Examination Scorecard";
+
+  if (title) {
+    targetMarks = studentMarks.filter((m) => examMap[m.examId]?.title === title);
+    if (!targetMarks.length) targetMarks = studentMarks;
+  }
+
+  const summary = calcTerminalExamSummary(targetMarks, classExams);
+
+  document.getElementById("rc-student-name").textContent = student.name || "Student";
+  document.getElementById("rc-admission-no").textContent = student.admissionNumber || "—";
+  document.getElementById("rc-student-class").textContent = `Class ${student.class || "—"}`;
+  document.getElementById("rc-academic-year").textContent = "2026-2027";
+  document.getElementById("rc-branch-header").textContent =
+    `${student.branch === "ALP" ? "Alappuzha" : "Mannancherry"} Center · Continuous Academic Development`;
+  document.getElementById("rc-exam-title").textContent = displayTitle;
+
+  const tbody = document.getElementById("rc-table-body");
+  if (tbody) {
+    tbody.innerHTML = summary.breakdown.map((item) => {
+      const passColor = item.passed ? "var(--c-success)" : "var(--c-danger)";
+      const statusText = item.isAbsent ? "ABSENT" : (item.passed ? "PASS" : "FAIL");
+
+      return `
+        <tr style="border-bottom:1px solid #e5e7eb;">
+          <td style="padding:8px 10px; font-weight:600;">${escapeHtml(item.subject)}</td>
+          <td style="padding:8px 10px; text-align:right;">${item.maxMarks}</td>
+          <td style="padding:8px 10px; text-align:right;">${item.passingMarks}</td>
+          <td style="padding:8px 10px; text-align:right; font-weight:700;">${item.isAbsent ? 'Absent' : item.marksObtained}</td>
+          <td style="padding:8px 10px; text-align:center;">
+            <span class="badge" style="background:${item.grade.colorHex}18; color:${item.grade.colorHex}; font-weight:800; padding:2px 8px; border-radius:4px;">
+              ${item.grade.grade}
+            </span>
+          </td>
+          <td style="padding:8px 10px; text-align:center; font-weight:700; color:${passColor};">
+            ${statusText}
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("rc-total-max").textContent = summary.totalMax;
+  document.getElementById("rc-total-obtained").textContent = summary.totalObtained;
+  document.getElementById("rc-overall-grade").textContent = summary.grade.grade;
+  document.getElementById("rc-overall-status").textContent = summary.status;
+  document.getElementById("rc-overall-status").style.color = summary.passed ? "var(--c-success)" : "var(--c-danger)";
+  document.getElementById("rc-overall-percentage").textContent = `${summary.percentage}%`;
+  document.getElementById("rc-overall-band").textContent = `${summary.grade.grade} (${summary.grade.label})`;
+
+  document.getElementById("report-card-modal")?.classList.add("active");
 }

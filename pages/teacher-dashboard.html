@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faculty Dashboard — SUCCESS Learning Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/variables.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+  .faculty-hero-card {
+    background: linear-gradient(135deg, #071A17 0%, #0E3B36 100%);
+    color: #FFFFFF;
+    border-radius: var(--r-md);
+    padding: 24px;
+    margin-bottom: var(--sp-4);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+  }
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.14);
+    color: #FFFFFF;
+    border: 1px solid rgba(255,255,255,0.22);
+  }
+  .duration-pill {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+  }
+  .quick-action-card {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    padding: 16px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all var(--dur-fast) var(--ease-standard);
+  }
+  .quick-action-card:hover {
+    border-color: var(--c-primary);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+  }
+  .quick-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 161, 93, 0.1);
+    color: var(--c-primary);
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page-loader" id="page-loader"><div class="spinner spinner-dark"></div></div>
+
+<div class="app-shell">
+  <div id="sidebar-root"></div>
+
+  <main class="main" id="main-content" tabindex="-1">
+    <header class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 style="margin:0;">Faculty Dashboard</h1>
+          <p class="text-sm" id="branch-meta-label" style="color:var(--c-text-muted); margin:2px 0 0;">Welcome to SUCCESS ACADEMY Faculty Space</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="teacher-diary.html" class="btn btn-primary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          + Record Class Diary
+        </a>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Faculty Welcome Hero Banner -->
+      <div class="faculty-hero-card">
+        <div>
+          <div style="font-size:12px; font-weight:800; color:#0FA15D; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px;">Faculty Workspace</div>
+          <h2 style="margin:0 0 8px 0; color:#FFFFFF; font-size:1.4rem;" id="hero-teacher-name">Loading Faculty Profile...</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="hero-teacher-badges">
+            <span class="tag-pill" id="hero-teacher-branch">Branch: MAN</span>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px; color:rgba(255,255,255,0.7); margin-bottom:4px;">Today's Date (IST)</div>
+          <div style="font-size:1.1rem; font-weight:800; color:#FFFFFF;" id="hero-today-date">—</div>
+        </div>
+      </div>
+
+      <!-- Quick Stats Row -->
+      <div class="grid grid-4" style="margin-bottom:var(--sp-4);">
+        <div class="card card-stat">
+          <div class="stat-label">Today's Classes</div>
+          <div class="stat-value" id="stat-today-classes" style="color:var(--c-primary);">0</div>
+          <div class="stat-sub">Scheduled on timetable</div>
+        </div>
+        <div class="card card-stat">
+          <div class="stat-label" style="color:#2E4C8C;">Classes Taught (This Month)</div>
+          <div class="stat-value" id="stat-month-classes" style="color:#2E4C8C;">0</div>
+          <div class="stat-sub">Recorded in diary</div>
+        </div>
+        <div class="card card-stat">
+          <div class="stat-label" style="color:#0FA15D;">Hours Taught (This Month)</div>
+          <div class="stat-value" id="stat-month-hours" style="color:#0FA15D;">0.0</div>
+          <div class="stat-sub">Total teaching hours</div>
+        </div>
+        <div class="card card-stat">
+          <div class="stat-label" style="color:#D97706;">Total Diary Entries</div>
+          <div class="stat-value" id="stat-total-logs" style="color:#D97706;">0</div>
+          <div class="stat-sub">Academic year logs</div>
+        </div>
+      </div>
+
+      <!-- Quick Action Navigation Tiles -->
+      <div class="grid grid-4" style="margin-bottom:var(--sp-4);">
+        <a href="teacher-diary.html" class="quick-action-card">
+          <div class="quick-icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:13px;">Class Diary</div>
+            <div style="font-size:11px; color:var(--c-text-muted);">Log lessons &amp; topics</div>
+          </div>
+        </a>
+        <a href="teacher-attendance.html" class="quick-action-card">
+          <div class="quick-icon-box" style="background:rgba(46, 76, 140, 0.1); color:#2E4C8C;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:13px;">Take Attendance</div>
+            <div style="font-size:11px; color:var(--c-text-muted);">Mark student rosters</div>
+          </div>
+        </a>
+        <a href="teacher-timetable.html" class="quick-action-card">
+          <div class="quick-icon-box" style="background:rgba(217, 119, 6, 0.1); color:#D97706;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:13px;">My Timetable</div>
+            <div style="font-size:11px; color:var(--c-text-muted);">View weekly schedule</div>
+          </div>
+        </a>
+        <a href="teacher-exams.html" class="quick-action-card">
+          <div class="quick-icon-box" style="background:rgba(193, 63, 63, 0.1); color:#C13F3F;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:13px;">Exams &amp; Marks</div>
+            <div style="font-size:11px; color:var(--c-text-muted);">Enter subject marks</div>
+          </div>
+        </a>
+      </div>
+
+      <!-- Two-Column Section: Today's Schedule vs Recent Class Diary -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--sp-4);">
+        <!-- Column 1: Today's Teaching Schedule -->
+        <div class="card" style="padding:0; overflow:hidden;">
+          <div style="padding:16px 20px; border-bottom:1px solid var(--c-border); display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <h3 style="margin:0; font-size:14px;">Today's Classes</h3>
+              <p style="margin:2px 0 0 0; font-size:11px; color:var(--c-text-muted);">Classes assigned to you for today</p>
+            </div>
+            <a href="teacher-timetable.html" class="btn btn-ghost btn-xs">Full Schedule →</a>
+          </div>
+          <div id="today-schedule-list" style="padding:12px 16px; min-height:180px;">
+            <div style="text-align:center; padding:32px; color:var(--c-text-muted); font-size:12px;">
+              Loading today's schedule...
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: Recent Diary Logs -->
+        <div class="card" style="padding:0; overflow:hidden;">
+          <div style="padding:16px 20px; border-bottom:1px solid var(--c-border); display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <h3 style="margin:0; font-size:14px;">Recent Teaching Diary</h3>
+              <p style="margin:2px 0 0 0; font-size:11px; color:var(--c-text-muted);">Latest lessons logged by you</p>
+            </div>
+            <a href="teacher-diary.html" class="btn btn-ghost btn-xs">View All Logs →</a>
+          </div>
+          <div id="recent-logs-list" style="padding:12px 16px; min-height:180px;">
+            <div style="text-align:center; padding:32px; color:var(--c-text-muted); font-size:12px;">
+              Loading recent class logs...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+<script type="module" src="../js/pages/teacher-dashboard.js"></script>
+</body>
+</html>
+

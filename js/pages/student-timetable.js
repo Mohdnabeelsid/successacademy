@@ -25,6 +25,7 @@ import {
 
 let student = null;
 let currentWeekStartDate = getISTTodayIso();
+let currentEntriesMap = new Map();
 
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
@@ -150,6 +151,9 @@ async function loadTimetable() {
   try {
     const { entries, grouped } = await getStudentTimetable(student.class, student.branch, currentWeekStartDate);
 
+    currentEntriesMap.clear();
+    (entries || []).forEach(e => currentEntriesMap.set(String(e.id), e));
+
     const countBadge = document.getElementById("session-count-badge");
     if (countBadge) {
       countBadge.textContent = `${entries.length} Session${entries.length === 1 ? "" : "s"} This Week`;
@@ -166,6 +170,28 @@ async function loadTimetable() {
     }
     renderStudentWeekGrid(fallbackGrouped);
   }
+}
+
+function openDetailsModal(entry) {
+  const modal = document.getElementById("timetable-details-modal");
+  if (!modal || !entry) return;
+
+  const timeEl = document.getElementById("detail-time");
+  const topicEl = document.getElementById("detail-topic");
+  const instEl = document.getElementById("detail-instructions");
+
+  if (timeEl) timeEl.textContent = formatEntryTime(entry);
+  if (topicEl) {
+    const subjectsStr = entry.subjects && entry.subjects.length ? entry.subjects.join(", ") : (entry.subject || "");
+    const titleStr = entry.title || "";
+    if (subjectsStr && titleStr) topicEl.textContent = `${subjectsStr} — ${titleStr}`;
+    else topicEl.textContent = titleStr || subjectsStr || "General Session";
+  }
+  if (instEl) {
+    instEl.textContent = entry.description ? entry.description : "No additional instructions provided for this session.";
+  }
+
+  modal.classList.add("active");
 }
 
 function renderStudentWeekGrid(grouped) {
@@ -207,9 +233,14 @@ function renderStudentWeekGrid(grouped) {
 
         html += `
           <div class="st-card ${typeClass}">
-            <div class="st-time">
-              <span>${icon}</span>
-              <span>${escapeHtml(timeFormatted)}</span>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div class="st-time">
+                <span>${icon}</span>
+                <span>${escapeHtml(timeFormatted)}</span>
+              </div>
+              <button type="button" class="btn-icon view-entry-details-btn" data-id="${entry.id}" title="View Session Details" style="width:26px; height:26px; color:var(--c-primary); margin:-4px -4px 0 0; padding:4px;" aria-label="View Session Details">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
             </div>
             ${entry.subjects && entry.subjects.length > 0 ? `
               <div style="display:flex; flex-wrap:wrap; gap:4px; margin:2px 0;">
@@ -217,11 +248,6 @@ function renderStudentWeekGrid(grouped) {
               </div>
             ` : `<div class="st-subject">${escapeHtml(entry.subject || entry.title || "Session")}</div>`}
             ${entry.title ? `<div class="st-title">${escapeHtml(entry.title)}</div>` : ""}
-            
-            <div class="st-details">
-              ${entry.location ? `<div>📍 Venue: <strong>${escapeHtml(entry.location)}</strong></div>` : ""}
-              ${entry.description ? `<div style="font-style:italic; margin-top:2px; color:var(--c-text);">"${escapeHtml(entry.description)}"</div>` : ""}
-            </div>
           </div>
         `;
       });
@@ -250,6 +276,27 @@ function wireEvents() {
   document.getElementById("today-btn")?.addEventListener("click", async () => {
     currentWeekStartDate = getISTTodayIso();
     await loadTimetable();
+  });
+
+  // Delegate Eye button clicks from grid
+  document.getElementById("student-week-grid")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".view-entry-details-btn");
+    if (!btn) return;
+    const id = btn.getAttribute("data-id");
+    const entry = currentEntriesMap.get(id);
+    if (entry) openDetailsModal(entry);
+  });
+
+  // Modal close handlers
+  const detailsModal = document.getElementById("timetable-details-modal");
+  document.getElementById("close-details-modal-btn")?.addEventListener("click", () => {
+    detailsModal?.classList.remove("active");
+  });
+  document.getElementById("close-details-modal-btn-2")?.addEventListener("click", () => {
+    detailsModal?.classList.remove("active");
+  });
+  detailsModal?.addEventListener("click", (e) => {
+    if (e.target === detailsModal) detailsModal.classList.remove("active");
   });
 }
 

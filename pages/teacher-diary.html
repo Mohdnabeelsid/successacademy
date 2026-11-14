@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Diary — SUCCESS Learning Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/variables.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    padding: 12px 16px;
+    margin-bottom: var(--sp-4);
+    flex-wrap: wrap;
+  }
+  .duration-pill {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page-loader" id="page-loader"><div class="spinner spinner-dark"></div></div>
+
+<div class="app-shell">
+  <div id="sidebar-root"></div>
+
+  <main class="main" id="main-content" tabindex="-1">
+    <header class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 style="margin:0;">Class Diary &amp; Teaching Logs</h1>
+          <p class="text-sm" id="branch-meta-label" style="color:var(--c-text-muted); margin:2px 0 0;">Record curriculum progress, chapters covered &amp; teaching hours</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="export-diary-csv-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="open-record-log-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          + Record Class Diary
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Teaching Stats Cards -->
+      <div class="grid grid-4" style="margin-bottom:var(--sp-4);">
+        <div class="card card-stat">
+          <div class="stat-label">Total Diary Logs</div>
+          <div class="stat-value" id="stat-total-diary-logs" style="color:var(--c-primary);">0</div>
+          <div class="stat-sub">Across all classes</div>
+        </div>
+        <div class="card card-stat">
+          <div class="stat-label" style="color:#0FA15D;">Total Hours Taught</div>
+          <div class="stat-value" id="stat-total-hours" style="color:#0FA15D;">0.0</div>
+          <div class="stat-sub">Cumulative logged hours</div>
+        </div>
+        <div class="card card-stat">
+          <div class="stat-label" style="color:#2E4C8C;">Classes Handled</div>
+          <div class="stat-value" id="stat-classes-count" style="color:#2E4C8C;">0</div>
+          <div class="stat-sub">Active batch levels</div>
+        </div>
+        <div class="card card-stat">
+          <div class="stat-label" style="color:#D97706;">Subjects Taught</div>
+          <div class="stat-value" id="stat-subjects-count" style="color:#D97706;">0</div>
+          <div class="stat-sub">Curriculum areas</div>
+        </div>
+      </div>
+
+      <!-- Filters Bar -->
+      <div class="filter-bar">
+        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:280px; flex-wrap:wrap;">
+          <input type="text" id="log-search-input" placeholder="Search topic, chapter, remarks..." style="flex:1; max-width:260px; font-size:var(--fs-xs); padding:7px 10px; border:1px solid var(--c-border); border-radius:var(--r-sm);">
+          <select id="log-class-filter" style="font-size:var(--fs-xs); padding:7px 10px; border:1px solid var(--c-border); border-radius:var(--r-sm); background:var(--c-surface);">
+            <option value="">All Classes</option>
+            <option value="8">Class 8</option>
+            <option value="9">Class 9</option>
+            <option value="10">Class 10</option>
+            <option value="11">Class 11</option>
+            <option value="12">Class 12</option>
+          </select>
+          <select id="log-subject-filter" style="font-size:var(--fs-xs); padding:7px 10px; border:1px solid var(--c-border); border-radius:var(--r-sm); background:var(--c-surface);">
+            <option value="">All Subjects</option>
+          </select>
+        </div>
+        <div>
+          <button type="button" class="btn btn-ghost btn-sm" id="refresh-logs-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Class Diary Table Card -->
+      <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+          <table class="table" style="margin:0;">
+            <thead>
+              <tr>
+                <th style="min-width:110px;">Date</th>
+                <th style="min-width:90px;">Class</th>
+                <th style="min-width:130px;">Subject</th>
+                <th style="min-width:140px;">Timing &amp; Duration</th>
+                <th style="min-width:220px;">Chapter / Topic Covered</th>
+                <th style="min-width:160px;">Remarks / Homework</th>
+                <th style="min-width:110px; text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="diary-table-body">
+              <tr>
+                <td colspan="7" style="text-align:center; padding:32px; color:var(--c-text-muted);">
+                  Loading class diary logs...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODAL: RECORD / EDIT CLASS DIARY LOG -->
+<!-- ============================================================ -->
+<div class="modal-overlay" id="log-modal" role="dialog" aria-modal="true" aria-labelledby="log-modal-title">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-header">
+      <h3 id="log-modal-title">Record Class Diary Entry</h3>
+      <button type="button" class="btn-icon" id="close-log-modal-btn" aria-label="Close modal">✕</button>
+    </div>
+    <form id="log-form">
+      <input type="hidden" id="modal-log-id">
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="field">
+          <label for="modal-log-date">Date <span style="color:var(--c-danger);">*</span></label>
+          <input type="date" id="modal-log-date" required>
+        </div>
+        <div class="field">
+          <label for="modal-log-class">Class <span style="color:var(--c-danger);">*</span></label>
+          <select id="modal-log-class" required>
+            <option value="">Select Class</option>
+            <option value="8">Class 8</option>
+            <option value="9">Class 9</option>
+            <option value="10">Class 10</option>
+            <option value="11">Class 11</option>
+            <option value="12">Class 12</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="field">
+          <label for="modal-log-subject">Subject <span style="color:var(--c-danger);">*</span></label>
+          <input type="text" id="modal-log-subject" required list="subject-suggestions" placeholder="e.g. Mathematics">
+          <datalist id="subject-suggestions">
+            <option value="Mathematics"></option>
+            <option value="Physics"></option>
+            <option value="Chemistry"></option>
+            <option value="Biology"></option>
+            <option value="English"></option>
+            <option value="Social Science"></option>
+            <option value="Hindi"></option>
+            <option value="Malayalam"></option>
+            <option value="Computer Science"></option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="modal-log-branch">Branch <span style="color:var(--c-danger);">*</span></label>
+          <select id="modal-log-branch" required>
+            <option value="MAN">Mannancherry (MAN)</option>
+            <option value="ALP">Alappuzha (ALP)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="field">
+          <label for="modal-log-start-time">Start Time <span style="color:var(--c-danger);">*</span></label>
+          <input type="time" id="modal-log-start-time" required>
+        </div>
+        <div class="field">
+          <label for="modal-log-end-time">End Time <span style="color:var(--c-danger);">*</span></label>
+          <input type="time" id="modal-log-end-time" required>
+        </div>
+      </div>
+
+      <div style="background:var(--surface-2); padding:8px 12px; border-radius:var(--r-sm); margin-bottom:var(--sp-3); display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; font-weight:600; color:var(--c-text-muted);">Calculated Duration:</span>
+        <span id="calculated-duration-badge" class="duration-pill">0 mins</span>
+      </div>
+
+      <div class="field">
+        <label for="modal-log-topic">Chapter / Topic Covered <span style="color:var(--c-danger);">*</span></label>
+        <textarea id="modal-log-topic" required rows="2" placeholder="e.g. Chapter 4: Quadratic Equations - Solving using quadratic formula &amp; textbook exercises."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="modal-log-notes">Remarks, Homework or Student Observations (Optional)</label>
+        <textarea id="modal-log-notes" rows="2" placeholder="e.g. Homework: Exercise 4.3 Q1-5. Student engagement was excellent."></textarea>
+      </div>
+
+      <div class="modal-footer" style="padding-top:var(--sp-3); border-top:1px solid var(--c-border); display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-ghost" id="cancel-log-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-log-btn">Save Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+<script type="module" src="../js/pages/teacher-diary.js"></script>
+</body>
+</html>
+

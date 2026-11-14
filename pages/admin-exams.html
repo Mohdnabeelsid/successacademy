@@ -15,6 +15,55 @@
   <!-- Chart.js for responsive analytics graphs -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    .badge-exam-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .status-scheduled { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+    .status-ongoing   { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
+    .status-completed { background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; }
+    .status-cancelled { background: #F3F4F6; color: #4B5563; border: 1px solid #E5E7EB; }
+
+    .badge-published {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #ECFDF5;
+      color: #059669;
+      border: 1px solid #A7F3D0;
+    }
+    .badge-unpublished {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #F3F4F6;
+      color: #6B7280;
+      border: 1px solid #E5E7EB;
+    }
+    .pulse-dot-green {
+      width: 6px;
+      height: 6px;
+      background: #0FA15D;
+      border-radius: 50%;
+      display: inline-block;
+    }
+  </style>
 </head>
 
 <body>
@@ -104,6 +153,18 @@
             <option value="Class Test">Class Test</option>
             <option value="Special Assessment">Special Assessment</option>
           </select>
+          <select id="filter-status">
+            <option value="">All Statuses</option>
+            <option value="scheduled">Scheduled</option>
+            <option value="ongoing">Ongoing</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select id="filter-published">
+            <option value="">All Publication States</option>
+            <option value="published">Published</option>
+            <option value="unpublished">Draft (Unpublished)</option>
+          </select>
           <button class="btn btn-ghost btn-sm" id="reset-filters-btn">Reset</button>
         </div>
 
@@ -118,12 +179,13 @@
                   <th>Subject</th>
                   <th>Date & Time (IST)</th>
                   <th>Max / Pass</th>
-                  <th>Grading & Sync</th>
+                  <th>Status & Publication</th>
+                  <th>Marks & Completion</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody id="exams-body">
-                <tr><td colspan="7"><div class="empty-state">Loading exams...</div></td></tr>
+                <tr><td colspan="8"><div class="empty-state">Loading exams...</div></td></tr>
               </tbody>
             </table>
           </div>
@@ -171,9 +233,15 @@
             <input type="date" id="exam-date" required>
           </div>
 
-          <div class="field">
-            <label for="exam-start-time">Start Time (Optional)</label>
-            <input type="time" id="exam-start-time">
+          <div class="grid-2" style="gap:10px;">
+            <div class="field">
+              <label for="exam-start-time">Start Time</label>
+              <input type="time" id="exam-start-time">
+            </div>
+            <div class="field">
+              <label for="exam-duration">Duration (Mins)</label>
+              <input type="number" id="exam-duration" min="15" max="360" value="60" placeholder="60">
+            </div>
           </div>
         </div>
 
@@ -229,6 +297,24 @@
               <input type="number" id="single-exam-passing-marks" min="1" max="1000" value="35">
             </div>
           </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="single-exam-status">Exam Status</label>
+              <select id="single-exam-status">
+                <option value="scheduled">Scheduled</option>
+                <option value="ongoing">Ongoing</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="single-exam-published">Publication State</label>
+              <select id="single-exam-published">
+                <option value="false">Unpublished (Draft)</option>
+                <option value="true">Published to Students</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <!-- Subject Configuration per Selected Class Container -->
@@ -266,12 +352,19 @@
         <button class="modal-close" id="close-marks-modal">✕</button>
       </div>
 
-      <div style="padding:10px 14px; background:var(--surface-1); border-radius:var(--r-md); margin-bottom:var(--sp-3); display:flex; justify-content:space-between; align-items:center; border:1px solid var(--c-border); flex-shrink:0;">
-        <div style="font-size:var(--fs-xs); color:var(--c-text-secondary);">
-          💡 <strong>Synchronized System:</strong> Students can enter their marks from their portal, and admins can review, grade, or override marks anytime.
+      <div style="padding:10px 14px; background:var(--surface-1); border-radius:var(--r-md); margin-bottom:var(--sp-3); display:flex; justify-content:space-between; align-items:center; border:1px solid var(--c-border); flex-shrink:0; flex-wrap:wrap; gap:10px;">
+        <div class="flex items-center gap-2" style="font-size:var(--fs-xs);">
+          <span id="marks-modal-status-badge" class="badge-exam-status status-scheduled">Scheduled</span>
+          <span id="marks-modal-publish-badge" class="badge-unpublished">Unpublished</span>
+          <span style="color:var(--c-text-secondary); margin-left:6px;">🔒 Finalizing locks marks to protect academic integrity.</span>
         </div>
-        <div id="marks-quick-stats" style="font-size:var(--fs-xs); font-weight:700; color:var(--c-primary);">
-          Graded: 0 / 0
+        <div class="flex items-center gap-2">
+          <div id="marks-quick-stats" style="font-size:var(--fs-xs); font-weight:700; color:var(--c-primary); background:var(--surface-0); padding:4px 10px; border-radius:var(--r-sm); border:1px solid var(--c-border);">
+            Graded: 0 / 0
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs" id="filter-missing-marks-btn" style="border:1px solid var(--c-border); font-size:11px;">
+            ⚠️ Missing Only
+          </button>
         </div>
       </div>
 
@@ -293,9 +386,26 @@
         </table>
       </div>
 
-      <div class="flex justify-between items-center" style="padding-top:var(--sp-3); border-top:1px solid var(--c-border); flex-shrink:0;">
-        <button type="button" class="btn btn-ghost" id="cancel-marks-modal">Close</button>
-        <button type="button" class="btn btn-primary" id="save-all-marks-btn">Save & Synchronize All Marks</button>
+      <div class="flex justify-between items-center" style="padding-top:var(--sp-3); border-top:1px solid var(--c-border); flex-shrink:0; flex-wrap:wrap; gap:8px;">
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-ghost" id="cancel-marks-modal">Close</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="unlock-marks-btn" style="display:none; color:#D97706; border-color:#FDE68A;">
+            🔓 Unlock for Corrections
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="modal-whatsapp-share-btn" style="border:1.5px solid #25D366; color:#128C7E; font-weight:700;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:4px;"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.073.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.203c.043.072.043.419-.101.824z"/></svg>
+            Share on WhatsApp
+          </button>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-secondary" id="save-all-marks-btn">Save Draft Marks</button>
+          <button type="button" class="btn btn-primary" id="finalize-lock-marks-btn" style="background:#0FA15D; border-color:#0FA15D;">
+            🔒 Finalize &amp; Lock Marks
+          </button>
+          <button type="button" class="btn btn-secondary" id="toggle-publish-marks-btn" style="border:1.5px solid var(--c-primary); color:var(--c-primary); font-weight:700;">
+            📢 Publish to Students
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -366,6 +476,10 @@
 
       <div class="flex justify-between items-center" style="margin-top:var(--sp-4); padding-top:var(--sp-3); border-top:1px solid var(--c-border);">
         <button type="button" class="btn btn-ghost" id="close-analytics-btn">Close</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="analytics-whatsapp-share-btn" style="border:1.5px solid #25D366; color:#128C7E; font-weight:700;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:4px;"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.073.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.203c.043.072.043.419-.101.824z"/></svg>
+          Share on WhatsApp
+        </button>
       </div>
     </div>
   </div>
@@ -452,6 +566,80 @@
       <div class="flex justify-between items-center" style="margin-top:var(--sp-4); padding-top:var(--sp-3); border-top:1px solid var(--c-border);">
         <button type="button" class="btn btn-ghost" id="close-grade-scale-btn">Close</button>
         <span style="font-size:12px; color:var(--c-text-muted); font-style:italic;">SUCCESS Academy Grading Engine</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. WhatsApp Custom Exam Sharing Modal -->
+  <div class="modal-overlay" id="whatsapp-exam-modal">
+    <div class="modal" style="max-width:680px; width:100%; max-height:92vh; display:flex; flex-direction:column;">
+      <div class="modal-header" style="flex-shrink:0; border-bottom:1px solid var(--c-border); padding-bottom:var(--sp-3);">
+        <div class="flex items-center gap-2">
+          <div style="width:36px; height:36px; border-radius:50%; background:#25D366; display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.073.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.203c.043.072.043.419-.101.824z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 id="wa-exam-modal-title" style="margin:0; font-size:1.15rem;">Share Exam Results via WhatsApp</h3>
+            <div class="topbar-sub" id="wa-exam-modal-sub" style="font-size:var(--fs-xs);">Custom announcement with ranked scores &amp; percentages</div>
+          </div>
+        </div>
+        <button class="modal-close" id="close-wa-exam-modal">✕</button>
+      </div>
+
+      <div style="flex:1; overflow-y:auto; padding:var(--sp-4) 0; display:flex; flex-direction:column; gap:var(--sp-3);">
+        <!-- Options Bar -->
+        <div style="background:var(--surface-1); border:1px solid var(--c-border); border-radius:var(--r-md); padding:12px 14px;">
+          <div style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text); margin-bottom:8px;">Customization Options:</div>
+          <div style="display:flex; flex-wrap:wrap; gap:16px; font-size:var(--fs-xs);">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="wa-opt-summary" checked>
+              <span>Include Class Summary (Highest, Avg, Pass %)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="wa-opt-absent" checked>
+              <span>Include Absent Students</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="wa-opt-admn" checked>
+              <span>Include Admission Numbers</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Target Phone (Optional) -->
+        <div class="field" style="margin:0;">
+          <label for="wa-target-phone" style="font-size:var(--fs-xs); font-weight:600; display:flex; justify-content:space-between;">
+            <span>Target WhatsApp Number (Optional)</span>
+            <span style="color:var(--c-text-muted); font-weight:normal;">Leave blank to choose chat inside WhatsApp</span>
+          </label>
+          <input type="tel" id="wa-target-phone" placeholder="e.g. 919876543210 (Country code + Phone, or leave empty)" style="font-size:var(--fs-xs);">
+        </div>
+
+        <!-- Live Editable Message Area -->
+        <div class="field" style="margin:0; flex:1; display:flex; flex-direction:column;">
+          <label for="wa-exam-message-text" style="font-size:var(--fs-xs); font-weight:600; display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span>Custom WhatsApp Message (Editable)</span>
+            <span style="color:var(--c-primary); font-size:11px;">Decreasing order by marks • Percentages calculated</span>
+          </label>
+          <textarea id="wa-exam-message-text" rows="12" style="font-family:monospace; font-size:12px; line-height:1.5; resize:vertical; padding:10px 12px; border-radius:var(--r-md); border:1.5px solid var(--c-border); background:var(--surface-0);" placeholder="Message is generating..."></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center" style="padding-top:var(--sp-3); border-top:1px solid var(--c-border); flex-shrink:0; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn btn-ghost" id="cancel-wa-exam-modal">Cancel</button>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-secondary" id="copy-wa-exam-msg-btn">
+            📋 Copy Message
+          </button>
+          <button type="button" class="btn btn-primary" id="send-wa-exam-msg-btn" style="background:#25D366; border-color:#25D366; color:#ffffff; font-weight:700;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="margin-right:4px;">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.073.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.203c.043.072.043.419-.101.824z"/>
+            </svg>
+            Open in WhatsApp
+          </button>
+        </div>
       </div>
     </div>
   </div>

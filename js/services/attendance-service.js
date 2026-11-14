@@ -21,7 +21,7 @@ import {
   parseTimeToMinutes
 } from "../utils/date-time.js";
 import { listStudents, getStudent } from "./student-service.js";
-import { buildAttendanceReportRows } from "./report-service.js";
+import { buildAttendanceReportRows, sanitizeWhatsAppPhone } from "./report-service.js";
 
 export const ATTENDANCE_STATUS = {
   PRESENT: "Present",
@@ -151,6 +151,371 @@ export function generateSessionAbsenteesWhatsAppMessage(session, absentees = [],
     : "No absentees today! 🎉";
 
   return `Today ${timeSlot} – ${classStandard} absentees🌆\n\n${listText}\n\n👉 Kindly inform Farook sir about the leave 🙌`;
+}
+
+/**
+ * Generates a formatted WhatsApp message with student attendance statistics:
+ * student name, number of present, number of absent, and attendance percentage.
+ *
+ * Can format for:
+ * 1. An entire class (listing each student in alphabetical or percentage order)
+ * 2. An individual student (detailed attendance note)
+ *
+ * @param {Object} params
+ * @param {string} [params.class] - e.g. "10" or "Class 10"
+ * @param {string} [params.branch] - "MAN" or "ALP"
+ * @param {string} [params.title] - Optional period or session title (e.g. "Academic Year 2026-2027", "Today's Session")
+ * @param {Array<Object>} [params.rows] - Array of student stats rows from buildAttendanceReportRows or live roster:
+ *   [{ name, admissionNumber, present, absent, attendancePercentage, totalSessions, late, ... }]
+ * @param {Object} [params.options]
+ * @param {boolean} [params.options.includeSummary=true] - Include class summary header
+ * @param {boolean} [params.options.includeAdmn=true] - Include admission numbers
+ * @param {string} [params.options.sortBy='alpha'] - 'alpha' (A-Z), 'percent-desc', or 'percent-asc'
+ * @returns {string} Formatted WhatsApp message ready to send
+ */
+export function generateAttendanceStatsWhatsAppMessage({
+  class: classVal = "10",
+  branch = "MAN",
+  title = "",
+  rows = [],
+  options = {}
+} = {}) {
+  const {
+    includeSummary = true,
+    includeAdmn = true,
+    sortBy = "alpha"
+  } = options;
+
+  // If "all", "all-detailed", "all-overview", or groupByClass is requested, route to class-wise generator
+  if (
+    classVal === "all" ||
+    classVal === "all-detailed" ||
+    classVal === "all-overview" ||
+    options.groupByClass
+  ) {
+    return generateClassWiseAttendanceWhatsAppMessage({
+      branch,
+      title,
+      rows,
+      options: {
+        ...options,
+        mode: classVal === "all-overview" ? "overview" : (options.mode || "detailed")
+      }
+    });
+  }
+
+  const classStandard = formatClassStandard(classVal);
+  const branchName = branch === "ALP" ? "Alappuzha" : "Mannancherry";
+
+  // Normalize student rows
+  const studentRows = (rows || []).map((r) => {
+    const name = r.name || r.studentName || "Student";
+    const admn = r.admissionNumber || r.admission_number || "";
+    const present = Number(r.present ?? r.presentCount ?? (r.status === ATTENDANCE_STATUS.PRESENT ? 1 : 0));
+    const absent = Number(r.absent ?? r.absentCount ?? (r.status === ATTENDANCE_STATUS.ABSENT ? 1 : 0));
+    const late = Number(r.late ?? r.lateCount ?? (r.status === ATTENDANCE_STATUS.LATE ? 1 : 0));
+
+    // Percentage
+    let pct = 0;
+    if (r.attendancePercentage !== undefined && r.attendancePercentage !== null) {
+      pct = Number(r.attendancePercentage);
+    } else {
+      const tot = Number(r.totalSessions ?? (present + absent + late));
+      pct = tot > 0 ? Math.round(((present + late) / tot) * 1000) / 10 : 0;
+    }
+
+    return {
+      name: String(name).trim(),
+      admissionNumber: String(admn).trim(),
+      present,
+      absent,
+      late,
+      percentage: pct,
+      percentageStr: `${pct.toFixed(1)}%`
+    };
+  });
+
+  // Sort rows based on option
+  if (sortBy === "percent-desc") {
+    studentRows.sort((a, b) => b.percentage - a.percentage || a.name.localeCompare(b.name));
+  } else if (sortBy === "percent-asc") {
+    studentRows.sort((a, b) => a.percentage - b.percentage || a.name.localeCompare(b.name));
+  } else {
+    // Default alphabetical A-Z
+    studentRows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  }
+
+  // Summary statistics
+  const totalCount = studentRows.length;
+  let totalPctSum = 0;
+
+  studentRows.forEach((s) => {
+    totalPctSum += s.percentage;
+  });
+
+  const avgPct = totalCount > 0 ? (totalPctSum / totalCount).toFixed(1) : "0.0";
+
+  // Build message lines
+  const lines = [
+    `📊 *SUCCESS ACADEMY — ATTENDANCE REPORT*`,
+    `━━━━━━━━━━━━━━━━━━━━━━`,
+    `🏫 *Class:* ${classStandard} (${branchName} Branch)`
+  ];
+
+  if (title) {
+    lines.push(`📅 *Period / Session:* ${title}`);
+  }
+
+  if (includeSummary && totalCount > 0) {
+    lines.push(
+      `👥 *Total Students:* ${totalCount}`,
+      `🎯 *Class Average Attendance:* *${avgPct}%*`
+    );
+  }
+
+  lines.push(
+    ``,
+    `📋 *STUDENT ATTENDANCE DETAILS:*`,
+    `━━━━━━━━━━━━━━━━━━━━━━`
+  );
+
+  if (studentRows.length === 0) {
+    lines.push(`_No attendance records found._`);
+  } else {
+    studentRows.forEach((item, idx) => {
+      const admnStr = includeAdmn && item.admissionNumber ? ` (${item.admissionNumber})` : "";
+      lines.push(
+        `${idx + 1}. *${item.name}*${admnStr}`,
+        `   └ Present: *${item.present}* | Absent: *${item.absent}* | Attendance: *${item.percentageStr}*`
+      );
+    });
+  }
+
+  lines.push(
+    ``,
+    `━━━━━━━━━━━━━━━━━━━━━━`,
+    `_SUCCESS Learning Log Academic System_`
+  );
+
+  return lines.join("\n");
+}
+
+/**
+ * Generates a formatted WhatsApp message grouping attendance statistics class-by-class.
+ * Under each class, lists each student with:
+ * name, no of present, no of absent, and percentage.
+ *
+ * @param {Object} params
+ * @param {string} [params.branch='MAN'] - 'MAN' or 'ALP'
+ * @param {string} [params.title=''] - Period title e.g. "All Sessions to Date"
+ * @param {Array<Object>} [params.rows=[]] - All student rows across classes with { name, class, present, absent, attendancePercentage, ... }
+ * @param {Object} [params.options={}] - { includeSummary, includeAdmn, sortBy, mode: 'detailed'|'overview' }
+ * @returns {string} Formatted WhatsApp message ready to send
+ */
+export function generateClassWiseAttendanceWhatsAppMessage({
+  branch = "MAN",
+  title = "",
+  rows = [],
+  options = {}
+} = {}) {
+  const {
+    includeSummary = true,
+    includeAdmn = true,
+    sortBy = "alpha",
+    mode = "detailed" // 'detailed' (shows student list per class) or 'overview' (shows class summary stats only)
+  } = options;
+
+  const branchName = branch === "ALP" ? "Alappuzha" : "Mannancherry";
+
+  // Natural order of classes
+  const CLASS_ORDER = ["10", "9", "8", "7", "6", "5", "11 Science", "11 Commerce", "12 Science", "12 Commerce"];
+
+  // Group rows by normalized class
+  const classMap = {};
+  (rows || []).forEach((r) => {
+    const rawClass = r.class || "Other";
+    const c = normalizeClass(rawClass);
+    if (!classMap[c]) classMap[c] = [];
+    classMap[c].push(r);
+  });
+
+  // Sort classes by CLASS_ORDER
+  const sortedClasses = Object.keys(classMap).sort((a, b) => {
+    const idxA = CLASS_ORDER.indexOf(a);
+    const idxB = CLASS_ORDER.indexOf(b);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return a.localeCompare(b);
+  });
+
+  // Calculate overall center stats
+  const totalStudents = (rows || []).length;
+  let centerPctSum = 0;
+  (rows || []).forEach((r) => {
+    centerPctSum += Number(r.attendancePercentage ?? 0);
+  });
+  const centerAvgPct = totalStudents > 0 ? (centerPctSum / totalStudents).toFixed(1) : "0.0";
+
+  const lines = [
+    `📊 *SUCCESS ACADEMY — CLASS-WISE ATTENDANCE REPORT*`,
+    `━━━━━━━━━━━━━━━━━━━━━━`,
+    `🏢 *Center:* ${branchName} Campus`
+  ];
+
+  if (title) {
+    lines.push(`📅 *Period:* ${title}`);
+  }
+
+  if (includeSummary && totalStudents > 0) {
+    lines.push(
+      `👥 *Total Enrolled Students:* ${totalStudents}`,
+      `🎯 *Center-Wide Average:* *${centerAvgPct}%*`
+    );
+  }
+
+  if (sortedClasses.length === 0) {
+    lines.push(``, `_No student attendance records available._`);
+    lines.push(``, `━━━━━━━━━━━━━━━━━━━━━━`, `_SUCCESS Learning Log Academic System_`);
+    return lines.join("\n");
+  }
+
+  if (mode === "overview") {
+    // High-level overview: Class name, student count, avg attendance %
+    lines.push(
+      ``,
+      `📋 *CLASS-WISE SUMMARY:*`,
+      `━━━━━━━━━━━━━━━━━━━━━━`
+    );
+
+    sortedClasses.forEach((cls) => {
+      const classRows = classMap[cls];
+      const classStd = formatClassStandard(cls);
+      const count = classRows.length;
+      let pSum = 0;
+      let aSum = 0;
+      let pctSum = 0;
+
+      classRows.forEach((r) => {
+        pSum += Number(r.present ?? 0);
+        aSum += Number(r.absent ?? 0);
+        pctSum += Number(r.attendancePercentage ?? 0);
+      });
+      const avg = count > 0 ? (pctSum / count).toFixed(1) : "0.0";
+
+      lines.push(`• *${classStd}:* ${count} Students | Avg: *${avg}%* (Present: ${pSum}, Absent: ${aSum})`);
+    });
+  } else {
+    // Detailed mode: Class header + student-by-student breakdown with name, present, absent, percentage
+    sortedClasses.forEach((cls) => {
+      const classRows = classMap[cls];
+      const classStd = formatClassStandard(cls);
+      const count = classRows.length;
+      let pctSum = 0;
+      classRows.forEach((r) => {
+        pctSum += Number(r.attendancePercentage ?? 0);
+      });
+      const avg = count > 0 ? (pctSum / count).toFixed(1) : "0.0";
+
+      lines.push(
+        ``,
+        `━━━━━━━━━━━━━━━━━━━━━━`,
+        `🏫 *${classStd.toUpperCase()}* (${count} Students • Avg: *${avg}%*)`,
+        `━━━━━━━━━━━━━━━━━━━━━━`
+      );
+
+      // Sort students inside class
+      const sortedStudents = [...classRows].sort((a, b) => {
+        if (sortBy === "percent-desc") return (b.attendancePercentage ?? 0) - (a.attendancePercentage ?? 0) || (a.name || "").localeCompare(b.name || "");
+        if (sortBy === "percent-asc") return (a.attendancePercentage ?? 0) - (b.attendancePercentage ?? 0) || (a.name || "").localeCompare(b.name || "");
+        return (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" });
+      });
+
+      sortedStudents.forEach((st, idx) => {
+        const admnStr = includeAdmn && st.admissionNumber ? ` (${st.admissionNumber})` : "";
+        const present = Number(st.present ?? 0);
+        const absent = Number(st.absent ?? 0);
+        const pct = st.attendancePercentage !== undefined ? Number(st.attendancePercentage).toFixed(1) : "0.0";
+
+        lines.push(
+          `${idx + 1}. *${st.name}*${admnStr}`,
+          `   └ Present: *${present}* | Absent: *${absent}* | Attendance: *${pct}%*`
+        );
+      });
+    });
+  }
+
+  lines.push(
+    ``,
+    `━━━━━━━━━━━━━━━━━━━━━━`,
+    `_SUCCESS Learning Log Academic System_`
+  );
+
+  return lines.join("\n");
+}
+
+/**
+ * Generates an individual student's attendance WhatsApp message for parents.
+ * Contains student name, present count, absent count, and percentage.
+ *
+ * @param {Object} student - { name, admissionNumber, class, branch, parentName, present, absent, attendancePercentage, totalSessions }
+ * @returns {string}
+ */
+export function generateSingleStudentAttendanceWhatsAppMessage(student) {
+  const name = student?.name || student?.studentName || "Student";
+  const parentName = student?.parentName || student?.parent_name || "";
+  const greeting = parentName ? `Dear ${parentName},` : "Dear Parent,";
+  const classStandard = formatClassStandard(student?.class || "10");
+  const branch = student?.branch || "MAN";
+  const branchName = branch === "ALP" ? "Alappuzha" : "Mannancherry";
+
+  const present = Number(student?.present ?? (student?.status === ATTENDANCE_STATUS.PRESENT ? 1 : 0));
+  const absent = Number(student?.absent ?? (student?.status === ATTENDANCE_STATUS.ABSENT ? 1 : 0));
+  const late = Number(student?.late ?? (student?.status === ATTENDANCE_STATUS.LATE ? 1 : 0));
+
+  let pctVal = 0;
+  if (student?.attendancePercentage !== undefined && student?.attendancePercentage !== null) {
+    pctVal = Number(student.attendancePercentage);
+  } else {
+    const tot = Number(student?.totalSessions ?? (present + absent + late));
+    pctVal = tot > 0 ? Math.round(((present + late) / tot) * 1000) / 10 : 0;
+  }
+  const pct = pctVal.toFixed(1);
+  const total = Number(student?.totalSessions ?? (present + absent + late));
+
+  return [
+    `🎓 *SUCCESS ACADEMY — ATTENDANCE UPDATE*`,
+    `━━━━━━━━━━━━━━━━━━━━━━`,
+    `${greeting}`,
+    ``,
+    `Here is the official attendance summary for *${name}* (${classStandard} • ${branchName} Campus):`,
+    ``,
+    `📅 *Total Sessions Held:* ${total}`,
+    `✅ *No. of Present:* *${present}*`,
+    `❌ *No. of Absent:* *${absent}*`,
+    `📈 *Attendance Rate:* *${pct}%*`,
+    ``,
+    `Regular attendance is essential for strong academic progress. Please feel free to reach out to SUCCESS ACADEMY for any questions.`,
+    ``,
+    `━━━━━━━━━━━━━━━━━━━━━━`,
+    `_SUCCESS Learning Log Academic System_`
+  ].join("\n");
+}
+
+/**
+ * Generates a WhatsApp URL for attendance statistics.
+ *
+ * @param {Object} params - Same as generateAttendanceStatsWhatsAppMessage
+ * @param {string} [phone] - Optional phone number to direct message
+ * @returns {string} URL to open WhatsApp
+ */
+export function generateAttendanceStatsWhatsAppUrl(params = {}, phone = "") {
+  const text = generateAttendanceStatsWhatsAppMessage(params);
+  const cleanPhone = sanitizeWhatsAppPhone(phone);
+  if (cleanPhone) {
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+  }
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
 }
 
 /**
@@ -543,6 +908,18 @@ export async function markAllAbsent(sessionId, studentIds, markedBy = null) {
     status: ATTENDANCE_STATUS.ABSENT,
     remarks: ""
   }));
+  return markAttendance(sessionId, records, markedBy);
+}
+
+/**
+ * Compatibility alias for markAttendance when called with a flat records list.
+ * @param {Array<Object>} records - [{ sessionId, studentId, status, ... }]
+ * @param {string} [markedBy]
+ */
+export async function saveAttendanceRecords(records, markedBy = null) {
+  if (!Array.isArray(records) || records.length === 0) return true;
+  const sessionId = records[0]?.sessionId || records[0]?.session_id;
+  if (!sessionId) throw new Error("Session ID is required to save attendance records.");
   return markAttendance(sessionId, records, markedBy);
 }
 

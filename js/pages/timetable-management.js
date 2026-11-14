@@ -12,6 +12,7 @@ import { renderPagination } from "../components/pagination.js";
 import { wireTimePicker } from "../utils/time-picker.js";
 import { setButtonLoading } from "../utils/ui-helpers.js";
 import { getSubjectsForClass } from "../services/subject-service.js";
+import { listTeachers } from "../services/teacher-service.js";
 import {
   getISTTodayIso,
   addDaysToIso,
@@ -39,6 +40,7 @@ let activeView = "grid"; // "grid" | "table"
 let allWeekEntries = [];
 let groupedWeekEntries = {};
 let currentSelectedSubjects = []; // Up to 3 subjects
+let availableTeachers = [];
 
 // Pagination state for table view
 let tableCurrentPage = 1;
@@ -94,6 +96,15 @@ function escapeHtml(str) {
       entryBranch.value = branch;
     }
 
+    // Load available active teachers for faculty assignment
+    try {
+      availableTeachers = await listTeachers({ status: "Active" });
+    } catch (_tErr) {
+      console.warn("Could not load teachers list:", _tErr);
+      availableTeachers = [];
+    }
+    populateFacultyDropdown();
+
     // Load week timetable data
     await loadWeekData();
   } catch (err) {
@@ -104,6 +115,48 @@ function escapeHtml(str) {
     if (loader) loader.classList.add("done");
   }
 })();
+
+function populateFacultyDropdown(selectedTeacherId = "") {
+  const select = document.getElementById("entry-teacher");
+  if (!select) return;
+
+  const currentVal = selectedTeacherId || select.value;
+  let html = `<option value="">Select Faculty (Optional)</option>`;
+
+  (availableTeachers || []).forEach(t => {
+    const isSelected = (t.id === currentVal || (currentVal && t.name && currentVal.toLowerCase() === t.name.toLowerCase())) ? "selected" : "";
+    const subs = Array.isArray(t.subjects) ? t.subjects.join(", ") : (t.subject || "");
+    const label = subs ? `${t.name} (${subs})` : t.name;
+    html += `<option value="${escapeHtml(t.id)}" data-name="${escapeHtml(t.name)}" ${isSelected}>${escapeHtml(label)}</option>`;
+  });
+
+  select.innerHTML = html;
+}
+
+function updateSessionTypeFields(sessionType) {
+  const subjectsField = document.getElementById("entry-subjects-field");
+  const facultyField = document.getElementById("entry-faculty-field");
+  const titleLabel = document.getElementById("entry-title-label");
+  const titleInput = document.getElementById("entry-title");
+
+  const isClassOrExam = sessionType === "Class" || sessionType === "Exam";
+
+  if (subjectsField) subjectsField.style.display = isClassOrExam ? "block" : "none";
+  if (facultyField) facultyField.style.display = isClassOrExam ? "block" : "none";
+
+  if (titleLabel) {
+    if (sessionType === "Class") {
+      titleLabel.textContent = "Topic (e.g. Chapter 4 Revision)";
+      if (titleInput) titleInput.placeholder = "e.g. Chapter 4 Revision, Mechanics Problem Solving";
+    } else if (sessionType === "Exam") {
+      titleLabel.textContent = "Exam Topic / Unit";
+      if (titleInput) titleInput.placeholder = "e.g. Mid-term Exam, Unit 3 Assessment";
+    } else {
+      titleLabel.textContent = "Event / Session Title";
+      if (titleInput) titleInput.placeholder = "e.g. Annual Sports Meet, Science Exhibition";
+    }
+  }
+}
 
 function renderSubjectPicker(selectedClass) {
   const chipsContainer = document.getElementById("selected-subjects-chips");
@@ -346,7 +399,7 @@ function renderWeekGrid(grouped) {
             <div class="tt-meta-row">
               <span class="tt-pill primary">Cls ${escapeHtml(entry.class)}</span>
               <span class="tt-pill">${escapeHtml(entry.branch)}</span>
-              ${entry.location ? `<span class="tt-pill" title="Location">📍 ${escapeHtml(entry.location)}</span>` : ""}
+              ${(entry.teacherName || entry.teacher_name) ? `<span class="tt-pill" title="Faculty">👨‍🏫 ${escapeHtml(entry.teacherName || entry.teacher_name)}</span>` : ""}
             </div>
             <div class="tt-card-actions">
               <button type="button" class="btn-icon edit-entry-btn" data-id="${entry.id}" title="Edit Entry" style="width:24px; height:24px;">
@@ -429,7 +482,7 @@ function renderTableView(entries = []) {
           ` : `<strong>${escapeHtml(entry.subject || "—")}</strong>`}
           ${entry.title ? `<div style="font-size:11px; color:var(--c-text-muted); margin-top:2px;">${escapeHtml(entry.title)}</div>` : ""}
         </td>
-        <td>${escapeHtml(entry.location || "—")}</td>
+        <td>${escapeHtml(entry.teacherName || entry.teacher_name || "—")}</td>
         <td style="text-align:right;">
           <div style="display:inline-flex; gap:6px;">
             <button type="button" class="btn btn-ghost btn-sm edit-entry-btn" data-id="${entry.id}">
@@ -505,6 +558,8 @@ function openAddModal(defaultDate) {
 
   const defaultCls = document.getElementById("entry-class")?.value || "";
   renderSubjectPicker(defaultCls);
+  populateFacultyDropdown("");
+  updateSessionTypeFields(document.getElementById("entry-session-type")?.value || "Class");
   document.getElementById("entry-duration-display").textContent = "—";
 
   modal.classList.add("active");
@@ -533,7 +588,8 @@ async function openEditModal(id) {
       dateInput.removeAttribute("max");
     }
 
-    document.getElementById("entry-session-type").value = entry.sessionType || "Class";
+    const sessType = entry.sessionType || "Class";
+    document.getElementById("entry-session-type").value = sessType;
     document.getElementById("entry-class").value = normalizeClass(entry.class);
     document.getElementById("entry-branch").value = entry.branch || "MAN";
 
@@ -547,11 +603,14 @@ async function openEditModal(id) {
     }
     renderSubjectPicker(entry.class);
 
+    // Faculty & session type visibility
+    populateFacultyDropdown(entry.teacherId || entry.teacherName || "");
+    updateSessionTypeFields(sessType);
+
     document.getElementById("entry-title").value = entry.title || "";
     document.getElementById("entry-start-time").value = entry.startTime || "";
     document.getElementById("entry-end-time").value = entry.endTime || "";
 
-    document.getElementById("entry-location").value = entry.location || "";
     document.getElementById("entry-description").value = entry.description || "";
 
     // Trigger duration update
@@ -579,7 +638,9 @@ async function handleSaveEntry(e) {
     const title = document.getElementById("entry-title").value.trim();
     const startTime = document.getElementById("entry-start-time").value;
     const endTime = document.getElementById("entry-end-time").value;
-    const location = document.getElementById("entry-location").value.trim();
+    const teacherSelect = document.getElementById("entry-teacher");
+    const teacherId = teacherSelect?.value || null;
+    const teacherName = teacherSelect?.selectedOptions?.[0]?.getAttribute("data-name") || "";
     const description = document.getElementById("entry-description").value.trim();
 
     if (currentSelectedSubjects.length > 3) {
@@ -598,7 +659,8 @@ async function handleSaveEntry(e) {
       title,
       startTime,
       endTime,
-      location,
+      teacherId,
+      teacherName,
       description,
       createdBy: currentAdmin ? currentAdmin.id : null
     };
@@ -666,6 +728,11 @@ function wireEvents() {
   // Dynamic subjects when class changes in modal
   document.getElementById("entry-class")?.addEventListener("change", (e) => {
     renderSubjectPicker(e.target.value);
+  });
+
+  // Dynamic fields when session type changes
+  document.getElementById("entry-session-type")?.addEventListener("change", (e) => {
+    updateSessionTypeFields(e.target.value);
   });
 
   // Custom subject input

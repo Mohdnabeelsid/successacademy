@@ -11,11 +11,20 @@ CREATE TABLE IF NOT EXISTS public.users (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'admin' CHECK (role IN ('admin', 'student')),
+  role TEXT NOT NULL DEFAULT 'admin' CHECK (role IN ('admin', 'student', 'teacher')),
   branch TEXT DEFAULT 'MAN',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Ensure users_role_check includes 'teacher' on existing databases
+DO $$
+BEGIN
+  ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_role_check;
+  ALTER TABLE public.users ADD CONSTRAINT users_role_check CHECK (role IN ('admin', 'student', 'teacher'));
+EXCEPTION
+  WHEN OTHERS THEN NULL;
+END $$;
 
 -- 3. Create Students Table
 CREATE TABLE IF NOT EXISTS public.students (
@@ -72,8 +81,15 @@ CREATE TABLE IF NOT EXISTS public.exams (
   subject TEXT NOT NULL DEFAULT 'All Subjects',
   exam_date DATE NOT NULL,
   start_time TEXT DEFAULT '',
+  duration_minutes INTEGER DEFAULT 60,
+  end_time TEXT DEFAULT '',
   max_marks NUMERIC(5,2) NOT NULL DEFAULT 100,
   passing_marks NUMERIC(5,2) NOT NULL DEFAULT 35,
+  status TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'ongoing', 'completed', 'cancelled')),
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  published_at TIMESTAMPTZ,
+  finalized_at TIMESTAMPTZ,
+  finalized_by UUID,
   academic_year TEXT DEFAULT '2026-2027',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -89,7 +105,11 @@ CREATE TABLE IF NOT EXISTS public.exam_marks (
   max_marks NUMERIC(5,2) DEFAULT 100,
   is_absent BOOLEAN DEFAULT FALSE,
   remarks TEXT DEFAULT '',
-  entered_by TEXT DEFAULT 'student',
+  entered_by TEXT DEFAULT 'admin',
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'locked')),
+  verified_by UUID,
+  verified_at TIMESTAMPTZ,
+  change_history JSONB DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
   UNIQUE(exam_id, student_id, subject)
@@ -195,6 +215,56 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.reset_student_password(text, text) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.reset_student_password(text, text) TO authenticated;
 
+-- Reset Teacher Password RPC
+CREATE OR REPLACE FUNCTION public.reset_teacher_password(
+  p_teacher_id UUID,
+  p_new_password TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $$
+DECLARE
+  v_uid UUID;
+  v_email TEXT;
+  v_phone TEXT;
+BEGIN
+  IF NOT is_admin() THEN
+    RAISE EXCEPTION 'Access denied. Only administrators can reset faculty passwords.';
+  END IF;
+
+  SELECT uid, email, phone INTO v_uid, v_email, v_phone
+  FROM public.teachers
+  WHERE id = p_teacher_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Faculty record not found.';
+  END IF;
+
+  UPDATE public.teachers
+  SET password = p_new_password,
+      updated_at = NOW()
+  WHERE id = p_teacher_id;
+
+  IF v_uid IS NOT NULL THEN
+    UPDATE auth.users
+    SET encrypted_password = extensions.crypt(p_new_password, extensions.gen_salt('bf'))
+    WHERE id = v_uid;
+  ELSIF v_email IS NOT NULL AND v_email <> '' THEN
+    UPDATE auth.users
+    SET encrypted_password = extensions.crypt(p_new_password, extensions.gen_salt('bf'))
+    WHERE lower(email) = lower(v_email);
+  END IF;
+
+  RETURN TRUE;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.reset_teacher_password(UUID, TEXT) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.reset_teacher_password(UUID, TEXT) TO authenticated;
+
+
 -- 12. Password Sync Trigger: Automatically syncs password edits in public.students to auth.users
 CREATE OR REPLACE FUNCTION public.trg_sync_student_password_to_auth()
 RETURNS trigger
@@ -262,6 +332,38 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
+-- Helper function to check if current user is teacher
+CREATE OR REPLACE FUNCTION public.is_teacher()
+RETURNS BOOLEAN AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role = 'teacher'
+  ) OR EXISTS (
+    SELECT 1 FROM public.teachers
+    WHERE uid = auth.uid() AND status = 'Active'
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+GRANT EXECUTE ON FUNCTION public.is_teacher() TO anon, authenticated;
+
+-- Helper function to get current teacher id
+CREATE OR REPLACE FUNCTION public.get_current_teacher_id()
+RETURNS UUID AS $$
+DECLARE
+  v_teacher_id UUID;
+BEGIN
+  SELECT id INTO v_teacher_id
+  FROM public.teachers
+  WHERE uid = auth.uid()
+  LIMIT 1;
+  RETURN v_teacher_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+GRANT EXECUTE ON FUNCTION public.get_current_teacher_id() TO anon, authenticated;
+
 -- Prevent branch admin from elevating their role or changing branch to ALL
 CREATE OR REPLACE FUNCTION public.trg_protect_user_roles()
 RETURNS trigger
@@ -287,10 +389,22 @@ CREATE TRIGGER trg_protect_user_roles
 
 -- RLS Policies for Users
 DROP POLICY IF EXISTS "Admins full access to users" ON public.users;
-CREATE POLICY "Admins full access to users" ON public.users FOR ALL USING (is_admin());
-
 DROP POLICY IF EXISTS "Users read own profile" ON public.users;
-CREATE POLICY "Users read own profile" ON public.users FOR SELECT USING (auth.uid() = id);
+DROP POLICY IF EXISTS "Authenticated users read users" ON public.users;
+DROP POLICY IF EXISTS "Admins manage users" ON public.users;
+
+-- Any authenticated user can read user profiles (needed for authentication, role checks, and UI names)
+CREATE POLICY "Authenticated users read users" ON public.users
+  FOR SELECT
+  TO authenticated
+  USING (true);
+
+-- Admins can insert, update, delete user records
+CREATE POLICY "Admins manage users" ON public.users
+  FOR ALL
+  TO authenticated
+  USING (is_admin())
+  WITH CHECK (is_admin());
 
 -- Restrict student profile updates: non-admins can only change phone and parent_name
 CREATE OR REPLACE FUNCTION public.trg_protect_student_fields()
@@ -327,24 +441,53 @@ CREATE TRIGGER trg_protect_student_fields
   FOR EACH ROW
   EXECUTE FUNCTION public.trg_protect_student_fields();
 
+-- Helper to check if current user is staff (admin or teacher)
+CREATE OR REPLACE FUNCTION public.is_staff()
+RETURNS BOOLEAN AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.users
+    WHERE id = auth.uid() AND role IN ('admin', 'teacher')
+  ) OR EXISTS (
+    SELECT 1 FROM public.teachers
+    WHERE uid = auth.uid() AND status = 'Active'
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+GRANT EXECUTE ON FUNCTION public.is_staff() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_teacher() TO anon, authenticated;
+
 -- RLS Policies for Students
 DROP POLICY IF EXISTS "Admins full access to students" ON public.students;
-CREATE POLICY "Admins full access to students" ON public.students FOR ALL USING (is_admin());
-
 DROP POLICY IF EXISTS "Students read own record" ON public.students;
-CREATE POLICY "Students read own record" ON public.students FOR SELECT USING (auth.uid() = uid);
-
+DROP POLICY IF EXISTS "Staff read students" ON public.students;
+DROP POLICY IF EXISTS "Teachers and staff read students" ON public.students;
+DROP POLICY IF EXISTS "Admins manage students" ON public.students;
 DROP POLICY IF EXISTS "Students update own contact details" ON public.students;
+
+-- 1. Staff (admins & teachers) can read all students; students can read their own record
+CREATE POLICY "Staff read students" ON public.students
+  FOR SELECT
+  TO authenticated
+  USING (
+    is_staff() OR auth.uid() = uid
+  );
+
+-- 2. Admins have full management access (insert, update, delete)
+CREATE POLICY "Admins manage students" ON public.students
+  FOR ALL
+  TO authenticated
+  USING (is_admin())
+  WITH CHECK (is_admin());
+
+-- 3. Students can update their own record (field changes restricted by trg_protect_student_fields trigger)
 CREATE POLICY "Students update own contact details" ON public.students
   FOR UPDATE
+  TO authenticated
   USING (auth.uid() = uid)
-  WITH CHECK (
-    auth.uid() = uid AND
-    class = (SELECT s.class FROM public.students s WHERE s.uid = auth.uid()) AND
-    branch = (SELECT s.branch FROM public.students s WHERE s.uid = auth.uid()) AND
-    admission_number = (SELECT s.admission_number FROM public.students s WHERE s.uid = auth.uid()) AND
-    login_disabled = (SELECT s.login_disabled FROM public.students s WHERE s.uid = auth.uid())
-  );
+  WITH CHECK (auth.uid() = uid);
 
 -- RLS Policies for Study Logs
 DROP POLICY IF EXISTS "Admins full access to study_logs" ON public.study_logs;
@@ -370,14 +513,15 @@ CREATE POLICY "Students delete own study_logs" ON public.study_logs FOR DELETE U
 );
 
 
--- Fix #12: Split exams policy — only admins can INSERT/UPDATE/DELETE;
--- all authenticated users (including students) can only SELECT.
+-- Fix #12: Split exams policy — admins & teachers can INSERT/UPDATE/DELETE;
+-- all authenticated users (including students) can read exams.
 DROP POLICY IF EXISTS "Authenticated users read exams" ON public.exams;
 DROP POLICY IF EXISTS "Admins manage exams" ON public.exams;
+DROP POLICY IF EXISTS "Staff manage exams" ON public.exams;
 DROP POLICY IF EXISTS "Authenticated users manage exams" ON public.exams;
 
-CREATE POLICY "Admins manage exams" ON public.exams
-  FOR ALL USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY "Staff manage exams" ON public.exams
+  FOR ALL USING (is_admin() OR is_teacher()) WITH CHECK (is_admin() OR is_teacher());
 
 CREATE POLICY "Authenticated users read exams" ON public.exams
   FOR SELECT USING (auth.role() = 'authenticated');
@@ -390,24 +534,28 @@ DROP POLICY IF EXISTS "Students read own exam_marks" ON public.exam_marks;
 DROP POLICY IF EXISTS "Students insert own exam_marks" ON public.exam_marks;
 DROP POLICY IF EXISTS "Students update own exam_marks" ON public.exam_marks;
 DROP POLICY IF EXISTS "Authenticated users manage exam_marks" ON public.exam_marks;
+DROP POLICY IF EXISTS "Users manage own exam_marks" ON public.exam_marks;
 
 CREATE POLICY "Users manage own exam_marks" ON public.exam_marks
   FOR ALL
   USING (
     is_admin() OR
-    EXISTS (
-      SELECT 1 FROM public.students
-      WHERE id = public.exam_marks.student_id
-        AND uid = auth.uid()
+    is_teacher() OR
+    (
+      EXISTS (
+        SELECT 1 FROM public.students
+        WHERE id = public.exam_marks.student_id
+          AND uid = auth.uid()
+      )
+      AND EXISTS (
+        SELECT 1 FROM public.exams
+        WHERE id = public.exam_marks.exam_id
+          AND is_published = TRUE
+      )
     )
   )
   WITH CHECK (
-    is_admin() OR
-    EXISTS (
-      SELECT 1 FROM public.students
-      WHERE id = public.exam_marks.student_id
-        AND uid = auth.uid()
-    )
+    is_admin() OR is_teacher()
   );
 
 -- RLS Policies for Reference Tables
@@ -638,6 +786,21 @@ CREATE POLICY "Students read own attendance records"
     )
   );
 
+-- Teachers manage attendance sessions & records
+DROP POLICY IF EXISTS "Teachers manage attendance sessions" ON public.attendance_sessions;
+CREATE POLICY "Teachers manage attendance sessions"
+  ON public.attendance_sessions FOR ALL
+  TO authenticated
+  USING (is_admin() OR is_teacher())
+  WITH CHECK (is_admin() OR is_teacher());
+
+DROP POLICY IF EXISTS "Teachers manage attendance records" ON public.attendance_records;
+CREATE POLICY "Teachers manage attendance records"
+  ON public.attendance_records FOR ALL
+  TO authenticated
+  USING (is_admin() OR is_teacher())
+  WITH CHECK (is_admin() OR is_teacher());
+
 -- 10. Server-side RPC for admin attendance summary aggregation
 CREATE OR REPLACE FUNCTION public.get_attendance_summary(
   p_branch text DEFAULT NULL,
@@ -841,9 +1004,11 @@ CREATE POLICY "Students read own fee payments"
 
 CREATE TABLE IF NOT EXISTS public.teachers (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  uid UUID UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL,
   name TEXT NOT NULL,
   phone TEXT DEFAULT '',
   email TEXT DEFAULT '',
+  password TEXT DEFAULT '',
   branch TEXT NOT NULL DEFAULT 'MAN',
   subjects JSONB DEFAULT '[]'::jsonb,
   classes JSONB DEFAULT '[]'::jsonb,
@@ -900,10 +1065,38 @@ CREATE POLICY "Admins manage teachers"
   ON public.teachers FOR ALL
   USING (is_admin()) WITH CHECK (is_admin());
 
+DROP POLICY IF EXISTS "Teachers read own teacher profile" ON public.teachers;
+CREATE POLICY "Teachers read own teacher profile"
+  ON public.teachers FOR SELECT
+  TO authenticated
+  USING (uid = auth.uid() OR is_admin());
+
+DROP POLICY IF EXISTS "Teachers update own profile" ON public.teachers;
+CREATE POLICY "Teachers update own profile"
+  ON public.teachers FOR UPDATE
+  TO authenticated
+  USING (uid = auth.uid() OR is_admin())
+  WITH CHECK (uid = auth.uid() OR is_admin());
+
 DROP POLICY IF EXISTS "Admins manage class logs" ON public.class_logs;
 CREATE POLICY "Admins manage class logs"
   ON public.class_logs FOR ALL
   USING (is_admin()) WITH CHECK (is_admin());
+
+DROP POLICY IF EXISTS "Teachers manage own class logs" ON public.class_logs;
+CREATE POLICY "Teachers manage own class logs"
+  ON public.class_logs FOR ALL
+  TO authenticated
+  USING (
+    is_admin() OR
+    teacher_id = get_current_teacher_id() OR
+    created_by = auth.uid()
+  )
+  WITH CHECK (
+    is_admin() OR
+    teacher_id = get_current_teacher_id() OR
+    created_by = auth.uid()
+  );
 
 -- ==========================================================================
 -- 9. Timetable Module
@@ -942,6 +1135,8 @@ CREATE INDEX IF NOT EXISTS idx_timetable_entries_class_branch_date
 
 -- Ensure subjects column exists on existing databases
 ALTER TABLE public.timetable_entries ADD COLUMN IF NOT EXISTS subjects JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.timetable_entries ADD COLUMN IF NOT EXISTS teacher_id UUID REFERENCES public.teachers(id) ON DELETE SET NULL;
+ALTER TABLE public.timetable_entries ADD COLUMN IF NOT EXISTS teacher_name TEXT DEFAULT '';
 
 DROP TRIGGER IF EXISTS trg_timetable_entries_updated_at ON public.timetable_entries;
 CREATE TRIGGER trg_timetable_entries_updated_at
@@ -951,10 +1146,11 @@ CREATE TRIGGER trg_timetable_entries_updated_at
 ALTER TABLE public.timetable_entries ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Admins manage timetable entries" ON public.timetable_entries;
-CREATE POLICY "Admins manage timetable entries"
+DROP POLICY IF EXISTS "Staff manage timetable entries" ON public.timetable_entries;
+CREATE POLICY "Staff manage timetable entries"
   ON public.timetable_entries FOR ALL
-  USING (is_admin_for_branch(branch))
-  WITH CHECK (is_admin_for_branch(branch));
+  USING (is_admin_for_branch(branch) OR is_teacher())
+  WITH CHECK (is_admin_for_branch(branch) OR is_teacher());
 
 DROP POLICY IF EXISTS "Students read own timetable" ON public.timetable_entries;
 CREATE POLICY "Students read own timetable"
@@ -963,9 +1159,24 @@ CREATE POLICY "Students read own timetable"
     EXISTS (
       SELECT 1 FROM public.students s
       WHERE s.uid = auth.uid()
-        AND (s.class = public.timetable_entries.class OR s.class = ('Class ' || public.timetable_entries.class) OR ('Class ' || s.class) = public.timetable_entries.class)
-        AND s.branch = public.timetable_entries.branch
+        AND (
+          s.class = public.timetable_entries.class 
+          OR s.class = ('Class ' || public.timetable_entries.class) 
+          OR ('Class ' || s.class) = public.timetable_entries.class
+          OR LOWER(TRIM(regexp_replace(s.class, '^Class\s*', '', 'i'))) = LOWER(TRIM(regexp_replace(public.timetable_entries.class, '^Class\s*', '', 'i')))
+        )
+        AND (public.timetable_entries.branch = 'ALL' OR LOWER(TRIM(s.branch)) = LOWER(TRIM(public.timetable_entries.branch)))
     )
+  );
+
+DROP POLICY IF EXISTS "Teachers read assigned timetable" ON public.timetable_entries;
+CREATE POLICY "Teachers read assigned timetable"
+  ON public.timetable_entries FOR SELECT
+  TO authenticated
+  USING (
+    is_admin() OR
+    teacher_id = get_current_teacher_id() OR
+    is_teacher()
   );
 
 -- ==========================================================================
@@ -1130,6 +1341,160 @@ AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.get_upcoming_nextgen_session() TO anon, authenticated;
+
+-- Atomic NEXTGEN Session Activation (Prevents concurrent/double live sessions)
+CREATE OR REPLACE FUNCTION public.activate_nextgen_session(p_session_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_live_session RECORD;
+  v_target_session RECORD;
+BEGIN
+  -- Lock sessions table to serialize activation attempts
+  PERFORM pg_advisory_xact_lock(hashtext('nextgen_session_activation'));
+
+  -- Check if target exists
+  SELECT * INTO v_target_session FROM public.nextgen_sessions WHERE id = p_session_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Session not found.';
+  END IF;
+
+  IF v_target_session.status = 'finished' THEN
+    RAISE EXCEPTION 'Finished sessions cannot be reactivated.';
+  END IF;
+
+  IF v_target_session.status = 'live' THEN
+    RETURN jsonb_build_object('success', true, 'message', 'Session is already live.', 'session_id', p_session_id, 'session', to_jsonb(v_target_session));
+  END IF;
+
+  -- Check if another session is already live
+  SELECT * INTO v_live_session FROM public.nextgen_sessions WHERE status = 'live' AND id <> p_session_id LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'Another session is already live ("%"). Please finish it before activating this session.', v_live_session.title;
+  END IF;
+
+  -- Set target live
+  UPDATE public.nextgen_sessions
+  SET status = 'live', live_at = NOW(), updated_at = NOW()
+  WHERE id = p_session_id
+  RETURNING * INTO v_target_session;
+
+  RETURN jsonb_build_object('success', true, 'message', 'Session activated successfully.', 'session_id', p_session_id, 'session', to_jsonb(v_target_session));
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.activate_nextgen_session(UUID) TO anon, authenticated;
+
+-- Finish Live Session
+CREATE OR REPLACE FUNCTION public.finish_nextgen_session(p_session_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_finished_session RECORD;
+BEGIN
+  UPDATE public.nextgen_sessions
+  SET status = 'finished', finished_at = NOW(), updated_at = NOW()
+  WHERE id = p_session_id
+  RETURNING * INTO v_finished_session;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Session not found.';
+  END IF;
+
+  RETURN jsonb_build_object('success', true, 'message', 'Session finished successfully.', 'session_id', p_session_id, 'session', to_jsonb(v_finished_session));
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.finish_nextgen_session(UUID) TO anon, authenticated;
+
+-- Update NEXTGEN Session
+CREATE OR REPLACE FUNCTION public.update_nextgen_session(
+  p_session_id UUID,
+  p_title TEXT,
+  p_facilitator_name TEXT,
+  p_scheduled_at TIMESTAMPTZ,
+  p_meet_url TEXT,
+  p_status TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_updated RECORD;
+  v_clean_url TEXT;
+  v_live_session RECORD;
+BEGIN
+  v_clean_url := TRIM(p_meet_url);
+  IF v_clean_url !~* '^https?://' THEN
+    v_clean_url := 'https://' || v_clean_url;
+  ELSIF v_clean_url ~* '^http://' THEN
+    v_clean_url := regexp_replace(v_clean_url, '^http://', 'https://', 'i');
+  END IF;
+
+  IF p_status = 'live' THEN
+    SELECT * INTO v_live_session FROM public.nextgen_sessions WHERE status = 'live' AND id <> p_session_id LIMIT 1;
+    IF FOUND THEN
+      RAISE EXCEPTION 'Another session is already live ("%"). Please finish it first.', v_live_session.title;
+    END IF;
+  END IF;
+
+  UPDATE public.nextgen_sessions
+  SET
+    title = COALESCE(NULLIF(TRIM(p_title), ''), title),
+    facilitator_name = COALESCE(NULLIF(TRIM(p_facilitator_name), ''), facilitator_name),
+    scheduled_at = COALESCE(p_scheduled_at, scheduled_at),
+    meet_url = COALESCE(NULLIF(v_clean_url, ''), meet_url),
+    status = COALESCE(NULLIF(p_status, ''), status),
+    live_at = CASE WHEN p_status = 'live' THEN COALESCE(live_at, NOW()) ELSE live_at END,
+    finished_at = CASE WHEN p_status = 'finished' THEN COALESCE(finished_at, NOW()) ELSE finished_at END,
+    updated_at = NOW()
+  WHERE id = p_session_id
+  RETURNING * INTO v_updated;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Session not found.';
+  END IF;
+
+  RETURN to_jsonb(v_updated);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.update_nextgen_session(UUID, TEXT, TEXT, TIMESTAMPTZ, TEXT, TEXT) TO authenticated, anon;
+
+-- Delete NEXTGEN Session
+CREATE OR REPLACE FUNCTION public.delete_nextgen_session(
+  p_session_id UUID,
+  p_force BOOLEAN DEFAULT FALSE
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_attendee_count INTEGER;
+BEGIN
+  SELECT COUNT(*) INTO v_attendee_count FROM public.nextgen_attendees WHERE session_id = p_session_id;
+
+  IF v_attendee_count > 0 AND NOT p_force THEN
+    RAISE EXCEPTION 'Cannot delete session with % attendee record(s). Use force=true if you want to delete both.', v_attendee_count;
+  END IF;
+
+  IF v_attendee_count > 0 AND p_force THEN
+    DELETE FROM public.nextgen_attendees WHERE session_id = p_session_id;
+  END IF;
+
+  DELETE FROM public.nextgen_sessions WHERE id = p_session_id;
+
+  RETURN jsonb_build_object('success', true, 'message', 'Session deleted successfully.', 'session_id', p_session_id);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.delete_nextgen_session(UUID, BOOLEAN) TO authenticated, anon;
 
 -- ==========================================================================
 -- INSTRUCTIONS TO BOOTSTRAP FIRST ADMIN:

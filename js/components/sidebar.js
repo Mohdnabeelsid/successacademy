@@ -31,6 +31,15 @@ const STUDENT_LINKS = [
   { href: "settings.html", label: "Settings", icon: "settings", key: "settings" }
 ];
 
+const TEACHER_LINKS = [
+  { href: "teacher-dashboard.html", label: "Dashboard", icon: "grid", key: "dashboard" },
+  { href: "teacher-diary.html", label: "Class Diary", icon: "book-open", key: "diary" },
+  { href: "teacher-timetable.html", label: "My Timetable", icon: "clock", key: "timetable" },
+  { href: "teacher-exams.html", label: "Exams & Marks", icon: "award", key: "exams" },
+  { href: "teacher-profile.html", label: "My Profile", icon: "user", key: "profile" },
+  { href: "settings.html", label: "Settings", icon: "settings", key: "settings" }
+];
+
 const ICONS = {
   grid: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
@@ -49,20 +58,26 @@ const ICONS = {
 
 /**
  * Renders the sidebar into #sidebar-root.
- * @param {'admin'|'student'} role
+ * @param {'admin'|'student'|'teacher'} role
  * @param {string} activeKey - matches a link's `key`
  * @param {{name:string, sub:string}} user
  */
 export function renderSidebar(role, activeKey, user) {
   const root = document.getElementById("sidebar-root");
   if (!root) return;
-  const links = role === "admin" ? ADMIN_LINKS : STUDENT_LINKS;
+  let links = ADMIN_LINKS;
+  if (role === "student") links = STUDENT_LINKS;
+  else if (role === "teacher") links = TEACHER_LINKS;
+
   const initials = (user?.name || "S A")
     .split(" ")
     .map((w) => w[0])
     .slice(0, 2)
     .join("")
     .toUpperCase();
+
+  const groupLabel = role === "admin" ? "Administration" : (role === "teacher" ? "Faculty Space" : "My Space");
+  const subLabel = user?.sub || (role === "admin" ? "Branch Admin" : (role === "teacher" ? "Faculty" : "Student"));
 
   root.innerHTML = `
     <aside class="sidebar" id="sidebar">
@@ -73,7 +88,7 @@ export function renderSidebar(role, activeKey, user) {
           <div class="tag">Learning Log</div>
         </div>
       </div>
-      <div class="nav-group-label">${role === "admin" ? "Administration" : "My Space"}</div>
+      <div class="nav-group-label">${groupLabel}</div>
       ${links
         .map(
           (l) => `
@@ -87,7 +102,7 @@ export function renderSidebar(role, activeKey, user) {
           <div class="avatar">${initials}</div>
           <div class="who">
             <div class="n">${user?.name || "—"}</div>
-            <div class="r">${user?.sub || (role === "admin" ? "Branch Admin" : "Student")}</div>
+            <div class="r">${subLabel}</div>
           </div>
         </div>
         <div class="sidebar-actions" style="display:flex; gap:8px; margin-top:var(--sp-3);">
@@ -116,7 +131,7 @@ export function renderSidebar(role, activeKey, user) {
   document.getElementById("logout-btn")?.addEventListener("click", async () => {
     try {
       await logout();
-      const loginPath = role === "admin" ? "admin-login.html" : "student-login.html";
+      const loginPath = role === "admin" ? "admin-login.html" : (role === "teacher" ? "teacher-login.html" : "student-login.html");
       window.location.href = loginPath;
     } catch (e) {
       toast.error("Could not sign out. Try again.");

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Attendance — SUCCESS Learning Log</title>
+<script>window.location.replace("teacher-timetable.html");</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/variables.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/dashboard.css">
+<style>
+  .control-card {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    padding: 16px 20px;
+    margin-bottom: var(--sp-4);
+  }
+  .status-btn-group {
+    display: inline-flex;
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    border: 1px solid var(--c-border);
+  }
+  .status-btn {
+    padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    border: none;
+    background: var(--c-surface);
+    color: var(--c-text-muted);
+    cursor: pointer;
+    transition: all var(--dur-fast) ease;
+  }
+  .status-btn.active-present {
+    background: #0FA15D;
+    color: #FFFFFF;
+  }
+  .status-btn.active-absent {
+    background: #C13F3F;
+    color: #FFFFFF;
+  }
+  .status-btn.active-late {
+    background: #D97706;
+    color: #FFFFFF;
+  }
+  .rate-pill {
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 800;
+    background: rgba(15, 161, 93, 0.12);
+    color: #0FA15D;
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page-loader" id="page-loader"><div class="spinner spinner-dark"></div></div>
+
+<div class="app-shell">
+  <div id="sidebar-root"></div>
+
+  <main class="main" id="main-content" tabindex="-1">
+    <header class="topbar">
+      <div class="flex items-center gap-3">
+        <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 style="margin:0;">Take Class Attendance</h1>
+          <p class="text-sm" id="branch-meta-label" style="color:var(--c-text-muted); margin:2px 0 0;">Mark student attendance &amp; notify absentees</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="share-absentees-btn" style="color:#0FA15D; border-color:#0FA15D;">
+          📲 Share Absentees (WhatsApp)
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="save-attendance-btn">
+          Save Attendance Session
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Session Parameters Control Card -->
+      <div class="control-card">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:12px; align-items:flex-end;">
+          <div>
+            <label for="att-branch-select" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Campus / Branch <span style="color:var(--c-danger);">*</span></label>
+            <select id="att-branch-select" style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm); background:var(--c-surface);">
+              <option value="MAN" selected>Mannancherry (MAN)</option>
+              <option value="ALP">Alappuzha (ALP)</option>
+            </select>
+          </div>
+          <div>
+            <label for="att-class-select" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Class / Batch <span style="color:var(--c-danger);">*</span></label>
+            <select id="att-class-select" style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm); background:var(--c-surface);">
+              <option value="">Select Class</option>
+              <option value="5">Class 5</option>
+              <option value="6">Class 6</option>
+              <option value="7">Class 7</option>
+              <option value="8">Class 8</option>
+              <option value="9">Class 9</option>
+              <option value="10">Class 10</option>
+              <option value="11 Science">Class 11 Science</option>
+              <option value="11 Commerce">Class 11 Commerce</option>
+              <option value="12 Science">Class 12 Science</option>
+              <option value="12 Commerce">Class 12 Commerce</option>
+            </select>
+          </div>
+          <div>
+            <label for="att-subject-input" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Subject <span style="color:var(--c-danger);">*</span></label>
+            <input type="text" id="att-subject-input" list="att-subjects-datalist" placeholder="e.g. Mathematics" style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm);">
+            <datalist id="att-subjects-datalist">
+              <option value="Mathematics"></option>
+              <option value="Physics"></option>
+              <option value="Chemistry"></option>
+              <option value="Biology"></option>
+              <option value="English"></option>
+              <option value="Malayalam"></option>
+              <option value="Hindi"></option>
+              <option value="Social Science"></option>
+              <option value="Accountancy"></option>
+              <option value="Economics"></option>
+              <option value="Business Studies"></option>
+            </datalist>
+          </div>
+          <div>
+            <label for="att-date-input" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Date <span style="color:var(--c-danger);">*</span></label>
+            <input type="date" id="att-date-input" style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm);">
+          </div>
+          <div>
+            <label for="att-start-time" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Start Time</label>
+            <input type="time" id="att-start-time" style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm);">
+          </div>
+          <div>
+            <label for="att-end-time" style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">End Time</label>
+            <input type="time" id="att-end-time" style="width:100%; font-size:var(--fs-xs); padding:8px 12px; border:1px solid var(--c-border); border-radius:var(--r-sm);">
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary btn-block" id="load-roster-btn" style="font-size:var(--fs-xs); padding:8px 12px;">
+              Load Roster
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Roster Action Bar & Rate Overview -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-3); flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-sm" id="mark-all-present-btn">
+            ✓ Mark All Present
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="mark-all-absent-btn" style="color:var(--c-danger);">
+            ✕ Mark All Absent
+          </button>
+          <input type="text" id="roster-search-input" placeholder="Search student name / adm no..." style="font-size:12px; padding:6px 10px; border:1px solid var(--c-border); border-radius:var(--r-sm); min-width:210px;">
+          <span id="roster-count-badge" class="badge" style="background:var(--surface-2); font-size:11px;">0 Students</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="font-size:12px; color:var(--c-text-muted);">
+            Present: <strong id="count-present" style="color:#0FA15D;">0</strong> | 
+            Absent: <strong id="count-absent" style="color:#C13F3F;">0</strong> | 
+            Late: <strong id="count-late" style="color:#D97706;">0</strong>
+          </div>
+          <span class="rate-pill" id="live-attendance-rate">0% Present</span>
+        </div>
+      </div>
+
+      <!-- Students Roster Card -->
+      <div class="card" style="padding:0; overflow:hidden; margin-bottom:var(--sp-4);">
+        <div class="table-responsive">
+          <table class="table" style="margin:0;">
+            <thead>
+              <tr>
+                <th style="width:50px;">#</th>
+                <th style="min-width:180px;">Student Name</th>
+                <th style="min-width:120px;">Admission No</th>
+                <th style="min-width:140px;">Parent Phone</th>
+                <th style="min-width:200px; text-align:right;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="roster-table-body">
+              <tr>
+                <td colspan="5" style="text-align:center; padding:36px; color:var(--c-text-muted);">
+                  Select a class above and click <strong>Load Roster</strong> to take attendance.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Attendance History Card -->
+      <div class="card" style="padding:16px 20px;">
+        <div class="flex items-center justify-between" style="margin-bottom:var(--sp-2);">
+          <h3 style="margin:0; font-size:var(--fs-base);">📋 Recent Attendance Sessions</h3>
+          <span style="font-size:11px; color:var(--c-text-muted);" id="recent-sessions-count">0 sessions</span>
+        </div>
+        <div class="table-responsive" style="max-height:240px; overflow-y:auto;">
+          <table class="table" style="margin:0; font-size:var(--fs-xs);">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Class &amp; Subject</th>
+                <th>Time</th>
+                <th>Branch</th>
+                <th style="text-align:right;">Rate</th>
+              </tr>
+            </thead>
+            <tbody id="recent-sessions-body">
+              <tr>
+                <td colspan="5" style="text-align:center; padding:18px; color:var(--c-text-muted);">
+                  No recent attendance sessions found.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+<script type="module" src="../js/pages/teacher-attendance.js"></script>
+</body>
+</html>
+

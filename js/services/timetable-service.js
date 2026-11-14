@@ -222,6 +222,8 @@ export async function createTimetableEntry(entryData) {
     title: entryData.title || "",
     description: entryData.description || "",
     location: entryData.location || "",
+    teacherId: entryData.teacherId || null,
+    teacherName: entryData.teacherName || "",
     academicYear: entryData.academicYear || getAcademicYear(entryData.date),
     createdBy: entryData.createdBy || null
   };
@@ -267,6 +269,13 @@ export async function updateTimetableEntry(id, updates) {
     if (subjects.length > 3) subjects = subjects.slice(0, 3);
     payload.subjects = subjects;
     payload.subject = subjects.join(", ") || (payload.subject ? String(payload.subject).trim() : "");
+  }
+
+  if (updates.teacherId !== undefined) {
+    payload.teacherId = updates.teacherId || null;
+  }
+  if (updates.teacherName !== undefined) {
+    payload.teacherName = updates.teacherName || "";
   }
 
   try {
@@ -317,7 +326,12 @@ export async function listTimetableEntries(filters = {}) {
   let query = supabase.from(TABLES.TIMETABLE_ENTRIES).select("*");
 
   if (filters.branch && filters.branch !== "ALL") {
-    query = query.eq("branch", String(filters.branch).toUpperCase().trim());
+    const cleanBranch = String(filters.branch).toUpperCase().trim();
+    if (typeof query.or === "function") {
+      query = query.or(`branch.eq.${cleanBranch},branch.eq.ALL`);
+    } else {
+      query = query.eq("branch", cleanBranch);
+    }
   }
 
   if (filters.class && filters.class !== "ALL") {
