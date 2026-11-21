@@ -141,15 +141,25 @@ export function renderSidebar(role, activeKey, user) {
   // Mobile menu toggle wiring with backdrop click-outside
   const sidebar = document.getElementById("sidebar");
   const backdrop = document.getElementById("sidebar-backdrop");
+  const menuToggle = document.getElementById("menu-toggle");
+
+  if (menuToggle) {
+    if (!menuToggle.getAttribute("aria-label")) {
+      menuToggle.setAttribute("aria-label", "Toggle navigation menu");
+    }
+    menuToggle.setAttribute("aria-expanded", "false");
+  }
 
   const closeSidebar = () => {
     sidebar?.classList.remove("open");
     backdrop?.classList.remove("active");
+    if (menuToggle) menuToggle.setAttribute("aria-expanded", "false");
   };
 
   const openSidebar = () => {
     sidebar?.classList.add("open");
     backdrop?.classList.add("active");
+    if (menuToggle) menuToggle.setAttribute("aria-expanded", "true");
   };
 
   document.addEventListener("click", (e) => {
@@ -159,7 +169,14 @@ export function renderSidebar(role, activeKey, user) {
       } else {
         openSidebar();
       }
-    } else if (e.target === backdrop) {
+    } else if (e.target === backdrop || e.target.closest(".sidebar-link")) {
+      closeSidebar();
+    }
+  });
+
+  // ESC key to close mobile drawer
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sidebar?.classList.contains("open")) {
       closeSidebar();
     }
   });

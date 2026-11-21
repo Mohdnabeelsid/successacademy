@@ -43,7 +43,7 @@
   <main class="main" id="main-content" tabindex="-1">
     <header class="topbar">
       <div class="flex items-center gap-3">
-        <button class="btn-icon menu-toggle" id="menu-toggle">
+        <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
         <h1>Student Management</h1>
@@ -92,11 +92,11 @@
 </div>
 
 <!-- Add / Edit Student Modal -->
-<div class="modal-overlay" id="student-modal">
+<div class="modal-overlay" id="student-modal" role="dialog" aria-modal="true">
   <div class="modal">
     <div class="modal-header">
       <h3 id="modal-title">Add Student</h3>
-      <button class="btn-icon" id="close-student-modal">✕</button>
+      <button class="btn-icon" id="close-student-modal" aria-label="Close modal">✕</button>
     </div>
     <form id="student-form">
       <input type="hidden" id="student-id">
@@ -126,9 +126,9 @@
 </div>
 
 <!-- Generated credentials modal -->
-<div class="modal-overlay" id="creds-modal">
+<div class="modal-overlay" id="creds-modal" role="dialog" aria-modal="true">
   <div class="modal">
-    <div class="modal-header"><h3>Login Credentials</h3><button class="btn-icon" id="close-creds-modal">✕</button></div>
+    <div class="modal-header"><h3>Login Credentials</h3><button class="btn-icon" id="close-creds-modal" aria-label="Close modal">✕</button></div>
     <p style="font-size:var(--fs-sm);color:var(--c-text-muted);margin-bottom:var(--sp-4);">Share these with the student/parent. This password is shown only once.</p>
     <div class="card" style="background:var(--surface-1);">
       <div style="font-size:var(--fs-xs);color:var(--c-text-muted);text-transform:uppercase;">Admission Number</div>
@@ -140,11 +140,11 @@
 </div>
 
 <!-- Student Profile Detail Modal -->
-<div class="modal-overlay" id="profile-modal">
+<div class="modal-overlay" id="profile-modal" role="dialog" aria-modal="true">
   <div class="modal" style="max-width:900px; width:92%; max-height:92vh; overflow-y:auto;">
     <div class="modal-header">
       <h3 id="profile-modal-title">Student Profile</h3>
-      <button class="btn-icon" id="close-profile-modal">✕</button>
+      <button class="btn-icon" id="close-profile-modal" aria-label="Close modal">✕</button>
     </div>
     
     <div class="modal-body" style="padding-top:0;">
@@ -559,7 +559,7 @@
 </div>
 
 <!-- Excel Import Progress Modal -->
-<div class="modal-overlay" id="import-progress-modal">
+<div class="modal-overlay" id="import-progress-modal" role="dialog" aria-modal="true">
   <div class="modal" style="max-width:450px; text-align:center;">
     <h3 style="margin-bottom:var(--sp-2);">Importing Students</h3>
     <p style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-bottom:var(--sp-4);" id="import-progress-status">Reading Excel file...</p>
@@ -573,11 +573,11 @@
 </div>
 
 <!-- Excel Import Results Modal -->
-<div class="modal-overlay" id="import-results-modal">
+<div class="modal-overlay" id="import-results-modal" role="dialog" aria-modal="true">
   <div class="modal" style="max-width:750px; width:90%;">
     <div class="modal-header">
       <h3>Import Summary Report</h3>
-      <button class="btn-icon" id="close-import-results-modal">✕</button>
+      <button class="btn-icon" id="close-import-results-modal" aria-label="Close modal">✕</button>
     </div>
     
     <div class="modal-body" style="padding-top:0;">

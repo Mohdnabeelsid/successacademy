@@ -306,8 +306,64 @@ button:focus-visible {
   color: var(--c-warning) !important;
 }
 
+.text-subtle {
+  color: var(--c-text-subtle) !important;
+}
+
+/* Font Size Utilities */
+.text-2xs {
+  font-size: var(--fs-2xs) !important;
+}
+
+.text-xs {
+  font-size: var(--fs-xs) !important;
+}
+
+.text-sm {
+  font-size: var(--fs-sm) !important;
+}
+
+.text-base {
+  font-size: var(--fs-base) !important;
+}
+
+.text-lg {
+  font-size: var(--fs-lg) !important;
+}
+
+.text-xl {
+  font-size: var(--fs-xl) !important;
+}
+
+/* Font Weight Utilities */
+.font-medium {
+  font-weight: 500 !important;
+}
+
+.font-semibold {
+  font-weight: 600 !important;
+}
+
+.font-bold {
+  font-weight: 700 !important;
+}
+
+.font-extrabold {
+  font-weight: 800 !important;
+}
+
 .w-full {
   width: 100%;
+}
+
+.overflow-hidden {
+  overflow: hidden !important;
+}
+
+/* Touch friendly min size */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 /* Motion accessibility */

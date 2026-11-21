@@ -23,7 +23,7 @@
   <main class="main" id="main-content" tabindex="-1">
     <header class="topbar">
       <div class="flex items-center gap-3">
-        <button class="btn-icon menu-toggle" id="menu-toggle">
+        <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
         <h1>Study Log Management</h1>
@@ -60,7 +60,7 @@
 </div>
 
 <!-- View Student Log Details Modal -->
-<div class="modal-overlay" id="view-log-modal">
+<div class="modal-overlay" id="view-log-modal" role="dialog" aria-modal="true">
   <div class="modal" style="max-width:540px; width:100%;">
     <div class="modal-header" style="margin-bottom:var(--sp-4);">
       <div class="flex items-center gap-2">
@@ -72,7 +72,7 @@
         </div>
         <h3 id="view-modal-title" style="margin:0; font-size:var(--fs-md);">Student Log Details</h3>
       </div>
-      <button class="btn-icon" id="close-view-log-modal">✕</button>
+      <button class="btn-icon" id="close-view-log-modal" aria-label="Close modal">✕</button>
     </div>
     <div id="view-modal-content">
       <!-- Populated dynamically -->
@@ -82,11 +82,11 @@
 
 
 <!-- Admin Add Study Log Modal -->
-<div class="modal-overlay" id="admin-log-modal">
+<div class="modal-overlay" id="admin-log-modal" role="dialog" aria-modal="true">
   <div class="modal">
     <div class="modal-header">
       <h3>Add Study Log</h3>
-      <button class="btn-icon" id="close-admin-log-modal">✕</button>
+      <button class="btn-icon" id="close-admin-log-modal" aria-label="Close modal">✕</button>
     </div>
     <form id="admin-log-form">
       <div class="field">
@@ -137,14 +137,14 @@
 </div>
 
 <!-- Admin Report Inability to Study Modal -->
-<div class="modal-overlay" id="admin-leave-modal">
+<div class="modal-overlay" id="admin-leave-modal" role="dialog" aria-modal="true">
   <div class="modal">
     <div class="modal-header">
       <div class="flex items-center gap-2">
         <div style="background:#FFFBEB; color:#D97706; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold;">⚠️</div>
         <h3 style="margin:0;">Report Student Inability to Study</h3>
       </div>
-      <button class="btn-icon" id="close-admin-leave-modal">✕</button>
+      <button class="btn-icon" id="close-admin-leave-modal" aria-label="Close modal">✕</button>
     </div>
     <form id="admin-leave-form">
       <div class="field">

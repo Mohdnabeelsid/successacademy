@@ -193,6 +193,21 @@
   --c-slate-700: var(--c-neutral-700);
   --c-slate-800: var(--c-neutral-800);
   --c-slate-900: var(--c-neutral-900);
+
+  /* Surface Aliases */
+  --c-surface: var(--surface-0);
+  --c-surface-card: var(--surface-card);
+  --c-bg-card: var(--surface-card);
+
+  /* Typography & Radius Aliases */
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --r-circle: var(--r-full);
+
+  /* WhatsApp Brand Tokens */
+  --c-whatsapp: #25D366;
+  --c-whatsapp-hover: #1EBE5B;
+  --c-whatsapp-dark: #128C7E;
+  --c-whatsapp-soft: #E9F9F0;
 }
 
 /* ==========================================================================
@@ -224,6 +239,11 @@
   --surface-1: #0A1C18;
   --surface-2: #102A23;
   --surface-card: #0D251F;
+
+  --c-surface: var(--surface-0);
+  --c-surface-card: var(--surface-card);
+  --c-bg-card: var(--surface-card);
+  --c-whatsapp-soft: rgba(37, 211, 102, 0.12);
 
   --surface-sidebar: #04100D;
   --surface-sidebar-hover: #0E3B36;

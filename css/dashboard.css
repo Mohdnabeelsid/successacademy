@@ -469,9 +469,12 @@
 
   .sidebar {
     position: fixed;
+    top: 0;
     left: -280px;
-    width: 248px;
-    transition: left var(--dur-med) var(--ease-out);
+    width: 260px;
+    height: 100vh;
+    z-index: 250;
+    transition: transform var(--dur-med) var(--ease-out), left var(--dur-med) var(--ease-out);
     box-shadow: var(--shadow-lg);
   }
 
@@ -479,8 +482,14 @@
     left: 0;
   }
 
+  .sidebar-backdrop {
+    z-index: 240;
+  }
+
   .menu-toggle {
     display: inline-flex;
+    min-width: 42px;
+    min-height: 42px;
   }
 
   .topbar {
@@ -496,10 +505,22 @@
   .topbar {
     align-items: flex-start;
     flex-direction: column;
+    padding: var(--sp-3) var(--sp-4);
+    gap: var(--sp-3);
+    min-height: auto;
   }
 
   .topbar-actions {
     width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    gap: var(--sp-2);
+  }
+
+  .topbar-actions > * {
+    flex-shrink: 0;
   }
 
   .stat-grid,
@@ -520,17 +541,20 @@
   .filter-bar {
     align-items: stretch;
     flex-direction: column;
+    gap: var(--sp-2);
   }
 
   .filter-bar input,
   .filter-bar select,
   .search-input {
-    width: 100%;
-    min-width: 0;
+    width: 100% !important;
+    min-width: 0 !important;
   }
 
-  #toast-region {
+  #toast-region,
+  .toast-region {
     right: 16px;
+    left: 16px;
     bottom: 16px;
     width: calc(100vw - 32px);
   }

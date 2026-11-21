@@ -14,134 +14,6 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/dashboard.css">
-  <style>
-    /* Attendance specific styles */
-    .session-chips-container {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sp-2);
-      align-items: center;
-      margin-top: var(--sp-2);
-    }
-
-    .session-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 14px;
-      border: 1px solid var(--c-border);
-      border-radius: var(--r-full);
-      background: var(--surface-0);
-      font-size: var(--fs-xs);
-      font-weight: 600;
-      color: var(--c-text);
-      cursor: pointer;
-      transition: all var(--dur-fast) var(--ease-standard);
-      user-select: none;
-    }
-
-    .session-chip:hover {
-      border-color: var(--c-primary);
-      background: var(--c-primary-soft);
-      color: var(--c-primary);
-    }
-
-    .session-chip.active {
-      border-color: var(--c-primary);
-      background: var(--c-primary);
-      color: var(--c-white);
-      box-shadow: 0 2px 8px rgba(15, 161, 93, 0.25);
-    }
-
-    .status-toggle-group {
-      display: inline-flex;
-      background: var(--surface-1);
-      border: 1px solid var(--c-border);
-      border-radius: var(--r-sm);
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .status-btn {
-      border: none;
-      background: transparent;
-      padding: 6px 12px;
-      font-size: var(--fs-xs);
-      font-weight: 600;
-      border-radius: 6px;
-      cursor: pointer;
-      color: var(--c-text-muted);
-      transition: all var(--dur-fast) ease;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .status-btn:hover {
-      color: var(--c-text);
-      background: rgba(0, 0, 0, 0.04);
-    }
-
-    [data-theme="dark"] .status-btn:hover {
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    .status-btn.selected-present {
-      background: #0FA15D !important;
-      color: #FFFFFF !important;
-      box-shadow: 0 1px 4px rgba(15, 161, 93, 0.3);
-    }
-
-    .status-btn.selected-late {
-      background: #B7791F !important;
-      color: #FFFFFF !important;
-      box-shadow: 0 1px 4px rgba(183, 121, 31, 0.3);
-    }
-
-    .status-btn.selected-absent {
-      background: #B42318 !important;
-      color: #FFFFFF !important;
-      box-shadow: 0 1px 4px rgba(180, 35, 24, 0.3);
-    }
-
-    .row-present {
-      background-color: rgba(15, 161, 93, 0.02);
-    }
-
-    .row-late {
-      background-color: rgba(183, 121, 31, 0.03);
-    }
-
-    .row-absent {
-      background-color: rgba(180, 35, 24, 0.04);
-    }
-
-    .attendance-rate-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: var(--r-full);
-      font-size: var(--fs-xs);
-      font-weight: 700;
-    }
-
-    .unsaved-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #EAB308;
-      display: inline-block;
-      animation: pulse 1.5s infinite;
-    }
-
-    @keyframes pulse {
-      0% { transform: scale(0.95); opacity: 0.8; }
-      50% { transform: scale(1.2); opacity: 1; }
-      100% { transform: scale(0.95); opacity: 0.8; }
-    }
-  </style>
 </head>
 
 <body>
@@ -170,13 +42,13 @@
           </div>
         </div>
         <div class="topbar-actions flex items-center gap-2">
-          <button class="btn btn-secondary btn-sm" id="btn-open-wa-attendance-modal" style="border:1.5px solid #25D366; color:#128C7E; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Share attendance statistics">
+          <button class="btn btn-whatsapp btn-sm" id="btn-open-wa-attendance-modal" title="Share attendance statistics">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
               <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
             </svg>
             <span>WhatsApp Attendance</span>
           </button>
-          <button class="btn btn-ghost btn-sm" id="btn-open-wa-classwise-modal" style="color:#128C7E; font-weight:700; border:1px solid rgba(37,211,102,0.3); display:inline-flex; align-items:center; gap:5px;" title="Send class-wise attendance report">
+          <button class="btn btn-whatsapp-ghost btn-sm" id="btn-open-wa-classwise-modal" title="Send class-wise attendance report">
             🌐 Class-Wise WhatsApp
           </button>
           <button class="btn btn-ghost btn-sm" id="btn-create-session-modal">
@@ -262,13 +134,13 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" class="btn btn-sm" id="btn-active-session-wa-stats" style="background:#0F9473; color:#fff; border:none; font-weight:600; display:inline-flex; align-items:center; gap:6px;" title="Share attendance statistics (name, present, absent, percentage)">
+              <button type="button" class="btn btn-whatsapp-ghost btn-sm" id="btn-active-session-wa-stats" title="Share attendance statistics (name, present, absent, percentage)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
                 </svg>
                 <span>Share Attendance Stats</span>
               </button>
-              <button type="button" class="btn btn-sm" id="btn-share-whatsapp-absentees" style="background:#25D366; color:#fff; border:none; font-weight:600; display:inline-flex; align-items:center; gap:6px;" title="Share absent students on WhatsApp">
+              <button type="button" class="btn btn-whatsapp btn-sm" id="btn-share-whatsapp-absentees" title="Share absent students on WhatsApp">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
                 </svg>
@@ -326,10 +198,10 @@
               <button class="btn btn-ghost btn-sm" id="btn-mark-all-absent" title="Mark all displayed students as Absent">
                 ❌ Mark All Absent
               </button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-roster-share-stats" style="color:#128C7E; font-weight:700; border-color:rgba(37,211,102,0.3); display:inline-flex; align-items:center; gap:5px;" title="Share student attendance statistics (name, present, absent, percentage)">
+              <button type="button" class="btn btn-whatsapp-ghost btn-sm" id="btn-roster-share-stats" title="Share student attendance statistics (name, present, absent, percentage)">
                 📊 Attendance Stats
               </button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-roster-share-wa" style="color:#25D366; font-weight:600; border-color:rgba(37,211,102,0.3); display:inline-flex; align-items:center; gap:5px;" title="Share absent students on WhatsApp">
+              <button type="button" class="btn btn-whatsapp-ghost btn-sm" id="btn-roster-share-wa" title="Share absent students on WhatsApp">
                 💬 WhatsApp Absentees
               </button>
               <div id="save-status-indicator" style="font-size:var(--fs-xs); font-weight:600; color:var(--c-text-muted); display:inline-flex; align-items:center; gap:6px;">
@@ -370,7 +242,7 @@
   </div>
 
   <!-- Create / Edit Session Modal -->
-  <div class="modal-overlay" id="session-modal">
+  <div class="modal-overlay" id="session-modal" role="dialog" aria-modal="true" aria-labelledby="session-modal-title">
     <div class="modal" style="max-width:540px; width:92%;">
       <div class="modal-header">
         <h3 id="session-modal-title">Create Attendance Session</h3>
@@ -439,7 +311,7 @@
   </div>
 
   <!-- WhatsApp Absentees Sharing Modal -->
-  <div class="modal-overlay" id="whatsapp-absentees-modal">
+  <div class="modal-overlay" id="whatsapp-absentees-modal" role="dialog" aria-modal="true" aria-labelledby="wa-absentees-modal-title">
     <div class="modal" style="max-width:540px; width:92%;">
       <div class="modal-header flex items-center justify-between" style="border-bottom:1px solid var(--c-border); padding-bottom:var(--sp-3);">
         <div class="flex items-center gap-2">
@@ -449,7 +321,7 @@
             </svg>
           </div>
           <div>
-            <h3 style="margin:0; font-size:var(--fs-md);">Share Absentees on WhatsApp</h3>
+            <h3 id="wa-absentees-modal-title" style="margin:0; font-size:var(--fs-md);">Share Absentees on WhatsApp</h3>
             <span style="font-size:var(--fs-xs); color:var(--c-text-muted);" id="wa-session-info-badge">Class 10 • Today Session</span>
           </div>
         </div>
@@ -501,7 +373,7 @@
   </div>
 
   <!-- WhatsApp Attendance Statistics Sharing Modal -->
-  <div class="modal-overlay" id="whatsapp-attendance-modal">
+  <div class="modal-overlay" id="whatsapp-attendance-modal" role="dialog" aria-modal="true" aria-labelledby="wa-att-modal-title">
     <div class="modal" style="max-width:680px; width:92%; max-height:92vh; display:flex; flex-direction:column;">
       <div class="modal-header flex items-center justify-between" style="border-bottom:1px solid var(--c-border); padding-bottom:var(--sp-3); flex-shrink:0;">
         <div class="flex items-center gap-2">

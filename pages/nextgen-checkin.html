@@ -27,8 +27,8 @@
 
     <!-- Initial Loading State -->
     <div id="session-loading" style="text-align:center; padding:40px 20px;">
-      <div style="width:36px; height:36px; border:3px solid #E5E7EB; border-top-color:#0FA15D; border-radius:50%; animation:ngSpin 0.8s linear infinite; margin:0 auto 16px auto;"></div>
-      <p style="font-size:0.9rem; color:#4B5E58; font-weight:600; margin:0;">Connecting to NEXTGEN session...</p>
+      <div style="width:36px; height:36px; border:3px solid var(--c-border); border-top-color:var(--c-primary); border-radius:50%; animation:ngSpin 0.8s linear infinite; margin:0 auto 16px auto;"></div>
+      <p style="font-size:0.9rem; color:var(--c-text-secondary); font-weight:600; margin:0;">Connecting to NEXTGEN session...</p>
     </div>
 
     <!-- No Live Session Screen (When no live and no scheduled upcoming) -->
@@ -37,11 +37,32 @@
       <h2 class="no-session-title">No Live Session Right Now</h2>
       <p class="no-session-desc">
         There is currently no live NEXTGEN session.
-        <br><br>
-        Please follow <strong>SUCCESS ACADEMY</strong> announcements on WhatsApp and Instagram for upcoming session schedules.
       </p>
-      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:20px;">
-        <button type="button" id="retry-check-btn" class="btn-submit-checkin" style="width:auto; padding:10px 22px; font-size:0.88rem;">
+
+      <!-- WhatsApp Channel Invite Box -->
+      <div class="nextgen-wa-box">
+        <div class="nextgen-wa-box-header">
+          <svg class="nextgen-wa-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.67 12.05 3.67ZM8.84 7.37C8.65 7.37 8.35 7.44 8.1 7.71C7.85 7.98 7.15 8.63 7.15 9.96C7.15 11.29 8.12 12.57 8.25 12.75C8.38 12.93 10.15 15.66 12.87 16.83C13.52 17.11 14.02 17.28 14.42 17.41C15.07 17.61 15.66 17.58 16.13 17.51C16.65 17.43 17.73 16.86 17.96 16.21C18.19 15.56 18.19 15.01 18.12 14.89C18.05 14.77 17.86 14.7 17.57 14.56C17.28 14.42 15.86 13.72 15.6 13.62C15.34 13.52 15.15 13.47 14.96 13.76C14.77 14.05 14.23 14.7 14.07 14.88C13.91 15.06 13.75 15.08 13.46 14.94C13.17 14.8 12.23 14.49 11.12 13.5C10.26 12.73 9.68 11.78 9.51 11.49C9.34 11.2 9.49 11.04 9.64 10.9C9.77 10.77 9.93 10.56 10.08 10.39C10.23 10.22 10.28 10.1 10.38 9.9C10.48 9.7 10.43 9.53 10.36 9.39C10.29 9.25 9.71 7.82 9.47 7.24C9.23 6.67 8.99 6.75 8.84 6.75L8.84 7.37Z"/>
+          </svg>
+          <div>
+            <div class="nextgen-wa-box-title">Get Session &amp; Educational Updates</div>
+            <div class="nextgen-wa-box-sub">Follow our official WhatsApp Channel</div>
+          </div>
+        </div>
+        <p class="nextgen-wa-box-text">
+          Follow the <strong>SUCCESS ACADEMY EDUCATIONAL UPDATES</strong> channel on WhatsApp for live session links, schedules, and important announcements:
+        </p>
+        <a href="https://whatsapp.com/channel/0029VbAgG4T7z4koYnGOgw1A" target="_blank" rel="noopener noreferrer" class="btn-wa-channel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.67 12.05 3.67ZM8.84 7.37C8.65 7.37 8.35 7.44 8.1 7.71C7.85 7.98 7.15 8.63 7.15 9.96C7.15 11.29 8.12 12.57 8.25 12.75C8.38 12.93 10.15 15.66 12.87 16.83C13.52 17.11 14.02 17.28 14.42 17.41C15.07 17.61 15.66 17.58 16.13 17.51C16.65 17.43 17.73 16.86 17.96 16.21C18.19 15.56 18.19 15.01 18.12 14.89C18.05 14.77 17.86 14.7 17.57 14.56C17.28 14.42 15.86 13.72 15.6 13.62C15.34 13.52 15.15 13.47 14.96 13.76C14.77 14.05 14.23 14.7 14.07 14.88C13.91 15.06 13.75 15.08 13.46 14.94C13.17 14.8 12.23 14.49 11.12 13.5C10.26 12.73 9.68 11.78 9.51 11.49C9.34 11.2 9.49 11.04 9.64 10.9C9.77 10.77 9.93 10.56 10.08 10.39C10.23 10.22 10.28 10.1 10.38 9.9C10.48 9.7 10.43 9.53 10.36 9.39C10.29 9.25 9.71 7.82 9.47 7.24C9.23 6.67 8.99 6.75 8.84 6.75L8.84 7.37Z"/>
+          </svg>
+          Follow on WhatsApp
+        </a>
+      </div>
+
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
+        <button type="button" id="retry-check-btn" class="btn-submit-checkin" style="width:auto; padding:10px 22px; font-size:0.88rem; background:transparent; border:1.5px solid var(--c-border); color:var(--c-text);">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
           Check Again
         </button>
@@ -70,7 +91,7 @@
 
       <!-- Real-Time Countdown Block -->
       <div class="countdown-timer-box">
-        <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#475569;">
+        <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--c-text-muted);">
           Session Starts In
         </div>
         <div class="countdown-digits-grid">
@@ -91,9 +112,31 @@
             <div class="timer-label">Secs</div>
           </div>
         </div>
-        <div id="countdown-note" style="font-size:0.8rem; color:#64748B; margin-top:8px; line-height:1.4;">
+        <div id="countdown-note" style="font-size:0.8rem; color:var(--c-text-muted); margin-top:8px; line-height:1.4;">
           Student check-in will open as soon as this session goes live. Stay tuned!
         </div>
+      </div>
+
+      <!-- WhatsApp Channel Invite Box for Upcoming Session -->
+      <div class="nextgen-wa-box">
+        <div class="nextgen-wa-box-header">
+          <svg class="nextgen-wa-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.67 12.05 3.67ZM8.84 7.37C8.65 7.37 8.35 7.44 8.1 7.71C7.85 7.98 7.15 8.63 7.15 9.96C7.15 11.29 8.12 12.57 8.25 12.75C8.38 12.93 10.15 15.66 12.87 16.83C13.52 17.11 14.02 17.28 14.42 17.41C15.07 17.61 15.66 17.58 16.13 17.51C16.65 17.43 17.73 16.86 17.96 16.21C18.19 15.56 18.19 15.01 18.12 14.89C18.05 14.77 17.86 14.7 17.57 14.56C17.28 14.42 15.86 13.72 15.6 13.62C15.34 13.52 15.15 13.47 14.96 13.76C14.77 14.05 14.23 14.7 14.07 14.88C13.91 15.06 13.75 15.08 13.46 14.94C13.17 14.8 12.23 14.49 11.12 13.5C10.26 12.73 9.68 11.78 9.51 11.49C9.34 11.2 9.49 11.04 9.64 10.9C9.77 10.77 9.93 10.56 10.08 10.39C10.23 10.22 10.28 10.1 10.38 9.9C10.48 9.7 10.43 9.53 10.36 9.39C10.29 9.25 9.71 7.82 9.47 7.24C9.23 6.67 8.99 6.75 8.84 6.75L8.84 7.37Z"/>
+          </svg>
+          <div>
+            <div class="nextgen-wa-box-title">Get Session Alerts on WhatsApp</div>
+            <div class="nextgen-wa-box-sub">Never miss when this session starts</div>
+          </div>
+        </div>
+        <p class="nextgen-wa-box-text">
+          Follow the <strong>SUCCESS ACADEMY EDUCATIONAL UPDATES</strong> channel on WhatsApp:
+        </p>
+        <a href="https://whatsapp.com/channel/0029VbAgG4T7z4koYnGOgw1A" target="_blank" rel="noopener noreferrer" class="btn-wa-channel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.67 12.05 3.67ZM8.84 7.37C8.65 7.37 8.35 7.44 8.1 7.71C7.85 7.98 7.15 8.63 7.15 9.96C7.15 11.29 8.12 12.57 8.25 12.75C8.38 12.93 10.15 15.66 12.87 16.83C13.52 17.11 14.02 17.28 14.42 17.41C15.07 17.61 15.66 17.58 16.13 17.51C16.65 17.43 17.73 16.86 17.96 16.21C18.19 15.56 18.19 15.01 18.12 14.89C18.05 14.77 17.86 14.7 17.57 14.56C17.28 14.42 15.86 13.72 15.6 13.62C15.34 13.52 15.15 13.47 14.96 13.76C14.77 14.05 14.23 14.7 14.07 14.88C13.91 15.06 13.75 15.08 13.46 14.94C13.17 14.8 12.23 14.49 11.12 13.5C10.26 12.73 9.68 11.78 9.51 11.49C9.34 11.2 9.49 11.04 9.64 10.9C9.77 10.77 9.93 10.56 10.08 10.39C10.23 10.22 10.28 10.1 10.38 9.9C10.48 9.7 10.43 9.53 10.36 9.39C10.29 9.25 9.71 7.82 9.47 7.24C9.23 6.67 8.99 6.75 8.84 6.75L8.84 7.37Z"/>
+          </svg>
+          Follow on WhatsApp
+        </a>
       </div>
 
       <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:16px;">
@@ -127,7 +170,7 @@
       </div>
 
       <!-- Form Error Banner -->
-      <div id="form-error" style="display:none; background:#FEE2E2; border:1px solid #FCA5A5; color:#991B1B; padding:12px 14px; border-radius:8px; font-size:0.82rem; font-weight:600; margin-bottom:16px; line-height:1.4;"></div>
+      <div id="form-error" style="display:none; background:var(--c-danger-soft); border:1px solid rgba(180,35,24,0.3); color:var(--c-danger); padding:12px 14px; border-radius:8px; font-size:0.82rem; font-weight:600; margin-bottom:16px; line-height:1.4;"></div>
 
       <!-- Student Check-in Form -->
       <form id="checkin-form" novalidate>
@@ -176,13 +219,13 @@
       <div class="success-icon-wrap">
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
-      <h2 style="font-size:1.3rem; font-weight:800; color:#071A17; margin:0 0 6px 0;">Check-in Confirmed!</h2>
-      <p style="font-size:0.88rem; color:#4B5E58; margin:0 0 16px 0; line-height:1.4;">
+      <h2 style="font-size:1.3rem; font-weight:800; color:var(--c-text); margin:0 0 6px 0;">Check-in Confirmed!</h2>
+      <p style="font-size:0.88rem; color:var(--c-text-secondary); margin:0 0 16px 0; line-height:1.4;">
         Welcome <strong id="success-student-name"></strong>. Redirecting you to Google Meet...
       </p>
 
-      <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:12px; margin-bottom:18px;">
-        <p style="font-size:0.82rem; color:#166534; font-weight:700; margin:0;">
+      <div style="background:var(--c-success-soft); border:1px solid rgba(15,161,93,0.3); border-radius:10px; padding:12px; margin-bottom:18px;">
+        <p style="font-size:0.82rem; color:var(--c-success); font-weight:700; margin:0;">
           Auto-redirecting in <span id="countdown">2</span>s
         </p>
       </div>
@@ -193,11 +236,42 @@
         Join Google Meet Now
       </a>
 
-      <p style="font-size:0.75rem; color:#6B7280; margin-top:12px;">
+      <p style="font-size:0.75rem; color:var(--c-text-muted); margin-top:12px;">
         If Google Meet doesn't open automatically, tap the button above.
       </p>
+
+      <!-- WhatsApp Channel on Success -->
+      <div style="margin-top:16px; padding-top:14px; border-top:1px solid #E2E8F0; text-align:left;">
+        <p style="font-size:0.8rem; color:var(--c-text-secondary); margin:0 0 10px 0; line-height:1.45;">
+          Stay updated with upcoming NEXTGEN sessions &amp; study materials. Follow the <strong>SUCCESS ACADEMY EDUCATIONAL UPDATES</strong> channel on WhatsApp:
+        </p>
+        <a href="https://whatsapp.com/channel/0029VbAgG4T7z4koYnGOgw1A" target="_blank" rel="noopener noreferrer" class="btn-wa-channel" style="font-size:0.82rem; padding:9px 14px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.67 12.05 3.67ZM8.84 7.37C8.65 7.37 8.35 7.44 8.1 7.71C7.85 7.98 7.15 8.63 7.15 9.96C7.15 11.29 8.12 12.57 8.25 12.75C8.38 12.93 10.15 15.66 12.87 16.83C13.52 17.11 14.02 17.28 14.42 17.41C15.07 17.61 15.66 17.58 16.13 17.51C16.65 17.43 17.73 16.86 17.96 16.21C18.19 15.56 18.19 15.01 18.12 14.89C18.05 14.77 17.86 14.7 17.57 14.56C17.28 14.42 15.86 13.72 15.6 13.62C15.34 13.52 15.15 13.47 14.96 13.76C14.77 14.05 14.23 14.7 14.07 14.88C13.91 15.06 13.75 15.08 13.46 14.94C13.17 14.8 12.23 14.49 11.12 13.5C10.26 12.73 9.68 11.78 9.51 11.49C9.34 11.2 9.49 11.04 9.64 10.9C9.77 10.77 9.93 10.56 10.08 10.39C10.23 10.22 10.28 10.1 10.38 9.9C10.48 9.7 10.43 9.53 10.36 9.39C10.29 9.25 9.71 7.82 9.47 7.24C9.23 6.67 8.99 6.75 8.84 6.75L8.84 7.37Z"/>
+          </svg>
+          Follow on WhatsApp
+        </a>
+      </div>
     </div>
   </main>
+
+  <!-- Persistent WhatsApp Channel Banner -->
+  <aside class="nextgen-channel-banner">
+    <div class="channel-banner-left">
+      <div class="channel-banner-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.67 12.05 3.67ZM8.84 7.37C8.65 7.37 8.35 7.44 8.1 7.71C7.85 7.98 7.15 8.63 7.15 9.96C7.15 11.29 8.12 12.57 8.25 12.75C8.38 12.93 10.15 15.66 12.87 16.83C13.52 17.11 14.02 17.28 14.42 17.41C15.07 17.61 15.66 17.58 16.13 17.51C16.65 17.43 17.73 16.86 17.96 16.21C18.19 15.56 18.19 15.01 18.12 14.89C18.05 14.77 17.86 14.7 17.57 14.56C17.28 14.42 15.86 13.72 15.6 13.62C15.34 13.52 15.15 13.47 14.96 13.76C14.77 14.05 14.23 14.7 14.07 14.88C13.91 15.06 13.75 15.08 13.46 14.94C13.17 14.8 12.23 14.49 11.12 13.5C10.26 12.73 9.68 11.78 9.51 11.49C9.34 11.2 9.49 11.04 9.64 10.9C9.77 10.77 9.93 10.56 10.08 10.39C10.23 10.22 10.28 10.1 10.38 9.9C10.48 9.7 10.43 9.53 10.36 9.39C10.29 9.25 9.71 7.82 9.47 7.24C9.23 6.67 8.99 6.75 8.84 6.75L8.84 7.37Z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="channel-banner-title">SUCCESS ACADEMY EDUCATIONAL UPDATES</div>
+        <div class="channel-banner-sub">Follow our WhatsApp channel for live sessions &amp; educational alerts</div>
+      </div>
+    </div>
+    <a href="https://whatsapp.com/channel/0029VbAgG4T7z4koYnGOgw1A" target="_blank" rel="noopener noreferrer" class="channel-banner-btn">
+      Follow on WhatsApp
+    </a>
+  </aside>
 
   <!-- Brand Footer -->
   <footer class="nextgen-footer">

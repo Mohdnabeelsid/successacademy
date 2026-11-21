@@ -53,7 +53,7 @@
     <main class="main" id="main-content" tabindex="-1">
       <header class="topbar">
         <div class="flex items-center gap-3">
-          <button class="btn-icon menu-toggle" id="menu-toggle">
+          <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="3" y1="6" x2="21" y2="6" />
               <line x1="3" y1="12" x2="21" y2="12" />
@@ -171,14 +171,14 @@
   </div>
 
   <!-- 1. Official Examination Report Card Modal (Print Ready) -->
-  <div class="modal-overlay" id="report-card-modal">
+  <div class="modal-overlay" id="report-card-modal" role="dialog" aria-modal="true">
     <div class="modal" style="max-width:760px; width:100%; max-height:92vh; overflow-y:auto;">
       <div class="modal-header no-print">
         <div>
           <h3 id="rc-modal-title">Official Examination Report Card</h3>
           <div class="topbar-sub">SUCCESS ACADEMY Student Academic Performance Record</div>
         </div>
-        <button class="modal-close" id="close-report-card-modal">✕</button>
+        <button class="modal-close" id="close-report-card-modal" aria-label="Close modal">✕</button>
       </div>
 
       <div id="printable-report-card" class="report-card-container" style="background:#fff; color:#1f2937; padding:24px; border-radius:var(--r-md); border:1px solid #e5e7eb;">
@@ -247,14 +247,14 @@
   </div>
 
   <!-- Student Mark Entry & Sync Modal -->
-  <div class="modal-overlay" id="student-mark-modal">
+  <div class="modal-overlay" id="student-mark-modal" role="dialog" aria-modal="true">
     <div class="modal" style="max-width:680px; width:100%; max-height:90vh; display:flex; flex-direction:column;">
       <div class="modal-header" style="flex-shrink:0;">
         <div>
           <h3>Enter Your Exam Marks</h3>
           <div class="topbar-sub" id="sm-modal-sub">Select a scheduled exam and enter your obtained marks.</div>
         </div>
-        <button class="modal-close" id="close-student-mark-modal">✕</button>
+        <button class="modal-close" id="close-student-mark-modal" aria-label="Close modal">✕</button>
       </div>
 
       <form id="student-mark-form" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">

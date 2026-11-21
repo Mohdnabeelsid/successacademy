@@ -79,23 +79,22 @@ let allLogs = [];
     if (absentEl) absentEl.textContent = attSummary.absentCount || 0;
     if (rateEl) rateEl.textContent = `${attSummary.attendanceRate || 0}%`;
 
+    const isBranchScoped = !isAllBranch && Boolean(branch);
+    const targetStudents = isBranchScoped
+      ? allStudents.filter((s) => {
+          const sb = normalizeBranch(s.branch);
+          return !sb || sb === branch || sb === "ALL";
+        })
+      : allStudents;
+
     const studentsEl = document.getElementById("stat-students");
-    if (studentsEl) studentsEl.textContent = allStudents.length;
+    if (studentsEl) studentsEl.textContent = targetStudents.length;
 
     // Use branch logs if branch admin has scoped logs, otherwise use all logs
     let activeLogs = allLogs;
-    if (!isAllBranch && allStudents.length > 0) {
-      const branchStudents = allStudents.filter((s) => {
-        const sb = normalizeBranch(s.branch);
-        return sb === branch || sb === "ALL";
-      });
-      if (branchStudents.length > 0) {
-        const studentIdSet = new Set(branchStudents.map((s) => s.id));
-        const matchedLogs = allLogs.filter((l) => studentIdSet.has(l.studentId));
-        if (matchedLogs.length > 0) {
-          activeLogs = matchedLogs;
-        }
-      }
+    if (isBranchScoped && targetStudents.length > 0) {
+      const studentIdSet = new Set(targetStudents.map((s) => s.id));
+      activeLogs = allLogs.filter((l) => studentIdSet.has(l.studentId));
     }
 
     const pending = activeLogs.filter((l) => l.status === LOG_STATUS.PENDING);
@@ -109,10 +108,10 @@ let allLogs = [];
 
     // Average streak across students
     const logsByStudent = {};
-    branchLogs.forEach((l) => {
+    activeLogs.forEach((l) => {
       (logsByStudent[l.studentId] = logsByStudent[l.studentId] || []).push(l);
     });
-    const streaks = allStudents.map((s) => calcStreak(logsByStudent[s.id] || []));
+    const streaks = targetStudents.map((s) => calcStreak(logsByStudent[s.id] || []));
     const avgStreak = streaks.length ? (streaks.reduce((a, b) => a + b, 0) / streaks.length).toFixed(1) : "0";
     const streakEl = document.getElementById("stat-streak");
     if (streakEl) streakEl.textContent = avgStreak;
@@ -142,7 +141,7 @@ let allLogs = [];
     }
 
     // Mini leaderboard (top 5 by streak)
-    const ranked = allStudents
+    const ranked = targetStudents
       .map((s) => ({ s, streak: calcStreak(logsByStudent[s.id] || []) }))
       .sort((a, b) => b.streak - a.streak)
       .slice(0, 5);

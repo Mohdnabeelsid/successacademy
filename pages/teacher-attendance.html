@@ -12,51 +12,6 @@
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/dashboard.css">
-<style>
-  .control-card {
-    background: var(--c-surface);
-    border: 1px solid var(--c-border);
-    border-radius: var(--r-md);
-    padding: 16px 20px;
-    margin-bottom: var(--sp-4);
-  }
-  .status-btn-group {
-    display: inline-flex;
-    border-radius: var(--r-sm);
-    overflow: hidden;
-    border: 1px solid var(--c-border);
-  }
-  .status-btn {
-    padding: 6px 14px;
-    font-size: 11px;
-    font-weight: 700;
-    border: none;
-    background: var(--c-surface);
-    color: var(--c-text-muted);
-    cursor: pointer;
-    transition: all var(--dur-fast) ease;
-  }
-  .status-btn.active-present {
-    background: #0FA15D;
-    color: #FFFFFF;
-  }
-  .status-btn.active-absent {
-    background: #C13F3F;
-    color: #FFFFFF;
-  }
-  .status-btn.active-late {
-    background: #D97706;
-    color: #FFFFFF;
-  }
-  .rate-pill {
-    padding: 4px 12px;
-    border-radius: 14px;
-    font-size: 12px;
-    font-weight: 800;
-    background: rgba(15, 161, 93, 0.12);
-    color: #0FA15D;
-  }
-</style>
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -78,7 +33,7 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="share-absentees-btn" style="color:#0FA15D; border-color:#0FA15D;">
+        <button type="button" class="btn btn-whatsapp btn-sm" id="share-absentees-btn">
           📲 Share Absentees (WhatsApp)
         </button>
         <button type="button" class="btn btn-primary btn-sm" id="save-attendance-btn">
