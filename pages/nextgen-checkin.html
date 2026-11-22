@@ -33,7 +33,9 @@
 
     <!-- No Live Session Screen (When no live and no scheduled upcoming) -->
     <div id="no-session-card" class="no-session-card" style="display:none;">
-      <div class="no-session-icon">📡</div>
+      <div class="no-session-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+      </div>
       <h2 class="no-session-title">No Live Session Right Now</h2>
       <p class="no-session-desc">
         There is currently no live NEXTGEN session.
@@ -174,6 +176,43 @@
 
       <!-- Student Check-in Form -->
       <form id="checkin-form" novalidate>
+        <!-- SUCCESS ACADEMY Student Quick Identification -->
+        <div class="ng-field" style="background:var(--c-primary-soft); border:1.5px dashed rgba(15,161,93,0.35); border-radius:10px; padding:12px 14px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="ng-label" for="admission-number" style="margin:0; color:var(--c-primary); font-weight:700; font-size:0.82rem;">
+              SUCCESS ACADEMY Student?
+            </label>
+            <span style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; background:var(--c-primary); color:#fff; padding:2px 8px; border-radius:10px;">
+              Quick Auto-Fill
+            </span>
+          </div>
+          <p style="font-size:0.75rem; color:var(--c-text-muted); margin:0 0 8px 0; line-height:1.35;">
+            Enter your admission number to automatically load your details:
+          </p>
+          <div style="display:flex; gap:8px;">
+            <input 
+              type="text" 
+              id="admission-number" 
+              name="admission_number" 
+              class="ng-input" 
+              placeholder="e.g. SA-1024 or 1024" 
+              autocomplete="off" 
+              autocapitalize="characters"
+              style="flex:1; background:#FFFFFF; font-weight:600;"
+            >
+            <button 
+              type="button" 
+              id="lookup-student-btn" 
+              class="btn btn-primary btn-sm"
+              style="padding:8px 14px; font-size:0.82rem; font-weight:700; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;"
+            >
+              <span id="lookup-btn-text">Find Student</span>
+              <span id="lookup-btn-spinner" style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.4); border-top-color:#fff; border-radius:50%; animation:ngSpin 0.8s linear infinite;"></span>
+            </button>
+          </div>
+          <div id="admission-feedback" style="display:none; margin-top:8px; font-size:0.8rem; padding:8px 10px; border-radius:6px; line-height:1.4;"></div>
+        </div>
+
         <!-- Student Name -->
         <div class="ng-field">
           <label class="ng-label" for="student-name">Student Full Name *</label>

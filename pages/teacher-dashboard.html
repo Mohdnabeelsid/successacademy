@@ -43,15 +43,15 @@
       <!-- Faculty Welcome Hero Banner -->
       <div class="faculty-hero-card">
         <div>
-          <div style="font-size:12px; font-weight:800; color:#0FA15D; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px;">Faculty Workspace</div>
-          <h2 style="margin:0 0 8px 0; color:#FFFFFF; font-size:1.4rem;" id="hero-teacher-name">Loading Faculty Profile...</h2>
+          <div style="font-size:12px; font-weight:800; color:var(--c-primary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px;">Faculty Workspace</div>
+          <h2 style="margin:0 0 8px 0; color:var(--c-white); font-size:1.4rem;" id="hero-teacher-name">Loading Faculty Profile...</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="hero-teacher-badges">
             <span class="tag-pill" id="hero-teacher-branch">Branch: MAN</span>
           </div>
         </div>
         <div style="text-align:right;">
           <div style="font-size:12px; color:rgba(255,255,255,0.7); margin-bottom:4px;">Today's Date (IST)</div>
-          <div style="font-size:1.1rem; font-weight:800; color:#FFFFFF;" id="hero-today-date">—</div>
+          <div style="font-size:1.1rem; font-weight:800; color:var(--c-white);" id="hero-today-date">—</div>
         </div>
       </div>
 
@@ -63,18 +63,18 @@
           <div class="stat-sub">Scheduled on timetable</div>
         </div>
         <div class="card card-stat">
-          <div class="stat-label" style="color:#2E4C8C;">Classes Taught (This Month)</div>
-          <div class="stat-value" id="stat-month-classes" style="color:#2E4C8C;">0</div>
+          <div class="stat-label" style="color:var(--c-academic);">Classes Taught (This Month)</div>
+          <div class="stat-value" id="stat-month-classes" style="color:var(--c-academic);">0</div>
           <div class="stat-sub">Recorded in diary</div>
         </div>
         <div class="card card-stat">
-          <div class="stat-label" style="color:#0FA15D;">Hours Taught (This Month)</div>
-          <div class="stat-value" id="stat-month-hours" style="color:#0FA15D;">0.0</div>
+          <div class="stat-label" style="color:var(--c-primary);">Hours Taught (This Month)</div>
+          <div class="stat-value" id="stat-month-hours" style="color:var(--c-primary);">0.0</div>
           <div class="stat-sub">Total teaching hours</div>
         </div>
         <div class="card card-stat">
-          <div class="stat-label" style="color:#D97706;">Total Diary Entries</div>
-          <div class="stat-value" id="stat-total-logs" style="color:#D97706;">0</div>
+          <div class="stat-label" style="color:var(--c-warning);">Total Diary Entries</div>
+          <div class="stat-value" id="stat-total-logs" style="color:var(--c-warning);">0</div>
           <div class="stat-sub">Academic year logs</div>
         </div>
       </div>
@@ -91,7 +91,7 @@
           </div>
         </a>
         <a href="teacher-attendance.html" class="quick-action-card">
-          <div class="quick-icon-box" style="background:rgba(46, 76, 140, 0.1); color:#2E4C8C;">
+          <div class="quick-icon-box" style="background:rgba(46, 76, 140, 0.1); color:var(--c-academic);">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
           </div>
           <div>
@@ -100,7 +100,7 @@
           </div>
         </a>
         <a href="teacher-timetable.html" class="quick-action-card">
-          <div class="quick-icon-box" style="background:rgba(217, 119, 6, 0.1); color:#D97706;">
+          <div class="quick-icon-box" style="background:rgba(183, 121, 31, 0.1); color:var(--c-warning);">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </div>
           <div>
@@ -109,7 +109,7 @@
           </div>
         </a>
         <a href="teacher-exams.html" class="quick-action-card">
-          <div class="quick-icon-box" style="background:rgba(193, 63, 63, 0.1); color:#C13F3F;">
+          <div class="quick-icon-box" style="background:rgba(180, 35, 24, 0.1); color:var(--c-danger);">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
           </div>
           <div>
@@ -120,7 +120,7 @@
       </div>
 
       <!-- Two-Column Section: Today's Schedule vs Recent Class Diary -->
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--sp-4);">
+      <div class="grid-panels" style="margin-bottom:var(--sp-4);">
         <!-- Column 1: Today's Teaching Schedule -->
         <div class="card" style="padding:0; overflow:hidden;">
           <div style="padding:16px 20px; border-bottom:1px solid var(--c-border); display:flex; justify-content:space-between; align-items:center;">

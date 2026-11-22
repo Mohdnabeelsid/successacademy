@@ -41,7 +41,8 @@ import {
   exportSessionAttendeesToCSV,
   getNextgenDashboardStats,
   calculateCountdown,
-  getUpcomingSessionInfo
+  getUpcomingSessionInfo,
+  lookupStudentByAdmission
 } from "../js/services/nextgen-service.js";
 
 import { setSupabaseClient } from "../js/config/supabase-config.js";
@@ -225,6 +226,35 @@ console.log("▶ Section 5: Mock DB Integration & Session Lifecycle");
 // Setup in-memory mock tables
 let mockSessions = [];
 let mockAttendees = [];
+let mockStudents = [
+  {
+    id: "stud-101",
+    admission_number: "SA-1024",
+    name: "Aparna Nair",
+    class: "10",
+    branch: "Alappuzha",
+    phone: "9847123456",
+    status: "active"
+  },
+  {
+    id: "stud-102",
+    admission_number: "SA-2048",
+    name: "Rahul Krishnan",
+    class: "11",
+    branch: "Kochi",
+    phone: "9447001122",
+    status: "active"
+  },
+  {
+    id: "stud-103",
+    admission_number: "SA-2026047",
+    name: "Mohamed Nabeel",
+    class: "12",
+    branch: "Alappuzha",
+    phone: "9847111222",
+    status: "active"
+  }
+];
 
 function createMockSupabase() {
   return {
@@ -388,6 +418,32 @@ function createMockSupabase() {
               }
             };
           },
+          update: (updates) => {
+            return {
+              eq: (col, val) => {
+                const applyUpdates = (idx) => {
+                  mockAttendees[idx] = { ...mockAttendees[idx], ...updates, updated_at: new Date().toISOString() };
+                  const rec = { ...mockAttendees[idx] };
+                  return {
+                    select: () => {
+                      const p = Promise.resolve({ data: [rec], error: null });
+                      p.single = () => Promise.resolve({ data: rec, error: null });
+                      p.maybeSingle = () => Promise.resolve({ data: rec, error: null });
+                      return p;
+                    }
+                  };
+                };
+                const idx = mockAttendees.findIndex(a => a[col] === val);
+                return {
+                  ...applyUpdates(idx !== -1 ? idx : 0),
+                  eq: (col2, val2) => {
+                    const idx2 = mockAttendees.findIndex(a => a[col] === val && a[col2] === val2);
+                    return applyUpdates(idx2 !== -1 ? idx2 : 0);
+                  }
+                };
+              }
+            };
+          },
           delete: () => {
             return {
               eq: (col, val) => {
@@ -400,6 +456,17 @@ function createMockSupabase() {
               }
             };
           }
+        };
+      } else if (tableName === "students") {
+        return {
+          select: (fields) => ({
+            in: (col, values) => ({
+              limit: (n) => {
+                const found = mockStudents.filter(s => values.includes(s[col])).slice(0, n);
+                return Promise.resolve({ data: found, error: null });
+              }
+            })
+          })
         };
       }
       return {};
@@ -476,20 +543,59 @@ function createMockSupabase() {
         return Promise.resolve({ data: session, error: null });
       }
 
+      if (funcName === "lookup_student_for_nextgen") {
+        const raw = (args.p_admission_no || "").trim();
+        const alphanumeric = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const core = alphanumeric.replace(/^SA/, "");
+        const found = mockStudents.find(s => {
+          const sAlpha = (s.admission_number || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+          const sCore = sAlpha.replace(/^SA/, "");
+          return s.admission_number.toLowerCase() === raw.toLowerCase() ||
+                 sAlpha === alphanumeric ||
+                 (core.length > 0 && sCore === core);
+        });
+        if (found) {
+          return Promise.resolve({
+            data: {
+              found: true,
+              id: found.id,
+              name: found.name,
+              class: found.class,
+              branch: found.branch,
+              phone: found.phone,
+              admission_number: found.admission_number
+            },
+            error: null
+          });
+        }
+        return Promise.resolve({
+          data: { found: false, message: `Student with admission number "${args.p_admission_no}" not found.` },
+          error: null
+        });
+      }
+
       if (funcName === "check_in_nextgen_attendee") {
         const live = mockSessions.find(s => s.status === "live");
         if (!live) {
           return Promise.resolve({ data: null, error: { message: "There is currently no live NEXTGEN session." } });
         }
-        // Deduplication
+        // Deduplication - Enforce Unique Phone per session
         const normalizedPhone = args.p_phone;
-        const studentNameTrimmed = args.p_student_name.trim().toLowerCase();
+        const hasAdm = Boolean(args.p_admission_number && args.p_admission_number.trim().length > 0);
+        const isSuccess = args.p_is_success_student ?? hasAdm;
         let existing = mockAttendees.find(
-          a => a.session_id === live.id &&
-               a.phone_normalized === normalizedPhone &&
-               a.student_name.trim().toLowerCase() === studentNameTrimmed
+          a => a.session_id === live.id && a.phone_normalized === normalizedPhone
         );
-        if (!existing) {
+        let isDuplicate = false;
+        if (existing) {
+          isDuplicate = true;
+          existing.student_name = args.p_student_name.trim();
+          existing.class_level = args.p_class_level;
+          existing.school_name = args.p_school_name.trim();
+          existing.admission_number = args.p_admission_number || existing.admission_number || null;
+          existing.is_success_student = isSuccess || existing.is_success_student || false;
+          existing.submitted_at = new Date().toISOString();
+        } else {
           existing = {
             id: "att-" + Math.random().toString(36).substring(2, 9),
             session_id: live.id,
@@ -498,6 +604,8 @@ function createMockSupabase() {
             school_name: args.p_school_name.trim(),
             phone: args.p_phone,
             phone_normalized: normalizedPhone,
+            admission_number: args.p_admission_number || null,
+            is_success_student: isSuccess,
             submitted_at: new Date().toISOString()
           };
           mockAttendees.push(existing);
@@ -508,7 +616,7 @@ function createMockSupabase() {
             session_id: live.id,
             session_title: live.title,
             meet_url: live.meet_url,
-            is_duplicate: false
+            is_duplicate: isDuplicate
           },
           error: null
         });
@@ -605,30 +713,38 @@ async function runAsyncTests() {
   assert(checkinRes1.success, "Check-in successful");
   assertEqual(checkinRes1.meetUrl, "https://meet.google.com/eng-neet-2026", "Meet URL returned upon successful check-in");
 
-  // Test 5.9: Sibling check-in (same phone, different student name)
+  // Test 5.9: Phone Uniqueness Enforcement (Submitting again with the same phone updates record, preventing multiple entries)
   const checkinRes2 = await submitCheckIn({
-    student_name: "Karthik S", // sibling sharing same mobile number
-    class_level: 9,
-    school_name: "Govt HSS Alappuzha",
-    phone: "9447112233"
-  });
-  assert(checkinRes2.success, "Sibling check-in with same phone succeeded");
-
-  // Test 5.10: Deduplication (same student, same phone, same session)
-  const checkinRes3 = await submitCheckIn({
-    student_name: "Kavya S",
+    student_name: "Kavya S (Updated)",
     class_level: 11,
-    school_name: "Govt HSS Alappuzha",
+    school_name: "Govt Model HSS Alappuzha",
     phone: "9447112233"
   });
-  assert(checkinRes3.success, "Duplicate check-in handled gracefully");
-  assertEqual(mockAttendees.length, 2, "Only 2 attendee records exist (no duplicate created)");
+  assert(checkinRes2.success, "Re-submitting with same phone succeeded");
+  assertEqual(mockAttendees.length, 1, "Phone number is unique per session: exactly 1 attendee record exists");
+  assertEqual(mockAttendees[0].student_name, "Kavya S (Updated)", "Existing attendee record was updated with latest details");
+
+  // Test 5.10: Check-in with Admission Number (SUCCESS ACADEMY Enrolled Student)
+  const checkinRes3 = await submitCheckIn({
+    student_name: "Aparna Nair",
+    class_level: 10,
+    school_name: "SUCCESS ACADEMY (Alappuzha Campus)",
+    phone: "9847123456",
+    admission_number: "SA-1024"
+  });
+  assert(checkinRes3.success, "SUCCESS ACADEMY student check-in succeeded");
+  assertEqual(mockAttendees.length, 2, "2 attendee records exist for distinct phone numbers");
+  const saAttendee = mockAttendees.find(a => a.phone_normalized === "+919847123456");
+  assertEqual(saAttendee.admission_number, "SA-1024", "Attendee record stores admission number");
+  assertEqual(saAttendee.is_success_student, true, "Attendee record is flagged as SUCCESS ACADEMY student");
 
   // Test 5.11: List Session Attendees
   const attendeesList = await listSessionAttendees(session1.id);
   assertEqual(attendeesList.length, 2, "Session 1 has 2 attendees");
-  assertEqual(attendeesList[0].student_name, "Kavya S", "First attendee is Kavya S");
-  assertEqual(attendeesList[1].student_name, "Karthik S", "Second attendee is Karthik S");
+  assertEqual(attendeesList[0].student_name, "Kavya S (Updated)", "First attendee is updated Kavya S");
+  assertEqual(attendeesList[1].student_name, "Aparna Nair", "Second attendee is Aparna Nair");
+  assertEqual(attendeesList[1].admission_number, "SA-1024", "Second attendee has admission number SA-1024");
+  assertEqual(attendeesList[1].is_success_student, true, "Second attendee marked as SUCCESS student");
 
   // Test 5.12: Deletion safety — Session 1 has attendees, delete MUST be blocked
   await assertRejects(
@@ -647,7 +763,7 @@ async function runAsyncTests() {
       student_name: "New Student",
       class_level: 10,
       school_name: "Model School",
-      phone: "9876543210"
+      phone: "9876500000"
     }),
     "no live nextgen session",
     "Check-in rejected after session finishes"
@@ -674,6 +790,37 @@ async function runAsyncTests() {
   const session1Data = await getNextgenSession(session1.id);
   const exportedCount = exportSessionAttendeesToCSV(session1Data, attendeesList);
   assertEqual(exportedCount, 2, "Exported 2 attendees to CSV");
+
+  // Test 5.19: Student Lookup by Admission Number
+  const lookup1 = await lookupStudentByAdmission("SA-1024");
+  assert(lookup1.found, "Student found with exact SA-1024");
+  assertEqual(lookup1.student.name, "Aparna Nair", "Found student name matches Aparna Nair");
+  assertEqual(lookup1.student.branch, "Alappuzha", "Found student branch matches Alappuzha");
+  assertEqual(lookup1.student.isSuccessStudent, true, "isSuccessStudent flag is true");
+
+  const lookup2 = await lookupStudentByAdmission("1024"); // bare number
+  assert(lookup2.found, "Student found with bare number 1024");
+  assertEqual(lookup2.student.name, "Aparna Nair", "Bare number lookup matches student");
+
+  const lookup3 = await lookupStudentByAdmission("sa-2048"); // lowercase prefix
+  assert(lookup3.found, "Student found with lowercase sa- prefix");
+  assertEqual(lookup3.student.name, "Rahul Krishnan", "sa-2048 matches Rahul Krishnan");
+
+  // User scenario: Input "SA2026047" (without hyphen) matching student with "SA-2026047"
+  const lookupNoHyphen = await lookupStudentByAdmission("SA2026047");
+  assert(lookupNoHyphen.found, "Student with SA-2026047 found when entering SA2026047 (no hyphen)");
+  assertEqual(lookupNoHyphen.student.name, "Mohamed Nabeel", "Found Mohamed Nabeel with SA2026047");
+
+  // User scenario: Input bare numeric core "2026047"
+  const lookupCore = await lookupStudentByAdmission("2026047");
+  assert(lookupCore.found, "Student with SA-2026047 found when entering bare 2026047");
+  assertEqual(lookupCore.student.name, "Mohamed Nabeel", "Found Mohamed Nabeel with bare 2026047");
+
+  const lookupNotFound = await lookupStudentByAdmission("SA-99999");
+  assert(!lookupNotFound.found, "Non-existent admission number returns found: false");
+
+  const lookupEmpty = await lookupStudentByAdmission("");
+  assert(!lookupEmpty.found, "Empty admission number returns found: false");
 
   console.log("\n================================================================");
   console.log(`  NEXTGEN TEST SUMMARY: ${testsPassed}/${testsRun} PASSED (${testsFailed} FAILED)`);

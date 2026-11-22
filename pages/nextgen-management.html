@@ -49,32 +49,32 @@
           <div class="stat-sub">Across all schedules</div>
         </div>
         <div class="card card-stat">
-          <div class="stat-label" style="color:#2E4C8C;">Total Check-Ins</div>
-          <div class="stat-value" id="stat-total-attendees" style="color:#2E4C8C;">0</div>
+          <div class="stat-label" style="color:var(--c-academic);">Total Check-Ins</div>
+          <div class="stat-value" id="stat-total-attendees" style="color:var(--c-academic);">0</div>
           <div class="stat-sub">Recorded student attendees</div>
         </div>
         <div class="card card-stat">
-          <div class="stat-label" style="color:#0FA15D;">Live Session</div>
-          <div class="stat-value" id="stat-live-session" style="color:#0FA15D; font-size:1.3rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">None</div>
+          <div class="stat-label" style="color:var(--c-primary);">Live Session</div>
+          <div class="stat-value" id="stat-live-session" style="color:var(--c-primary); font-size:1.3rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">None</div>
           <div class="stat-sub" id="stat-live-facilitator">Currently accepting check-ins</div>
         </div>
         <div class="card card-stat">
-          <div class="stat-label" style="color:#6B7280;">Completed Sessions</div>
-          <div class="stat-value" id="stat-finished-sessions" style="color:#6B7280;">0</div>
+          <div class="stat-label" style="color:var(--c-text-muted);">Completed Sessions</div>
+          <div class="stat-value" id="stat-finished-sessions" style="color:var(--c-text-muted);">0</div>
           <div class="stat-sub">Finished &amp; archived</div>
         </div>
       </div>
 
       <!-- Public Student Link Banner -->
-      <div class="card" style="margin-bottom:var(--sp-4); background:linear-gradient(135deg, #071A17 0%, #0E3B36 100%); color:#FFFFFF; border:none; padding:16px 20px;">
+      <div class="card" style="margin-bottom:var(--sp-4); background:linear-gradient(135deg, var(--c-forest) 0%, var(--c-forest-teal) 100%); color:var(--c-white); border:none; padding:16px 20px;">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
           <div>
-            <div style="font-size:12px; font-weight:800; color:#0FA15D; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px;">Permanent Public Check-in URL</div>
-            <div style="font-size:15px; font-weight:700; color:#FFFFFF;">Share this single link in WhatsApp groups, Instagram bio &amp; posters:</div>
-            <div style="font-family:monospace; font-size:13px; color:#D8C7AA; margin-top:4px;" id="public-nextgen-url">/nextgen</div>
+            <div style="font-size:12px; font-weight:800; color:var(--c-primary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px;">Permanent Public Check-in URL</div>
+            <div style="font-size:15px; font-weight:700; color:var(--c-white);">Share this single link in WhatsApp groups, Instagram bio &amp; posters:</div>
+            <div style="font-family:monospace; font-size:13px; color:var(--c-beige); margin-top:4px;" id="public-nextgen-url">/nextgen</div>
           </div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-sm" id="copy-public-url-btn" style="background:#0FA15D; color:#fff; border:none; font-weight:700;">
+            <button type="button" class="btn btn-sm btn-primary" id="copy-public-url-btn" style="font-weight:700;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               Copy Link
             </button>

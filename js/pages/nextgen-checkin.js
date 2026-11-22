@@ -8,7 +8,8 @@ import {
   getUpcomingSessionInfo,
   calculateCountdown,
   submitCheckIn,
-  normalizeIndianPhone
+  normalizeIndianPhone,
+  lookupStudentByAdmission
 } from "../services/nextgen-service.js";
 
 // DOM Elements
@@ -33,6 +34,12 @@ const sessionFacilitator = document.getElementById("session-facilitator");
 const sessionTime = document.getElementById("session-time");
 
 const checkinForm = document.getElementById("checkin-form");
+const admissionNumberInput = document.getElementById("admission-number");
+const lookupStudentBtn = document.getElementById("lookup-student-btn");
+const lookupBtnText = document.getElementById("lookup-btn-text");
+const lookupBtnSpinner = document.getElementById("lookup-btn-spinner");
+const admissionFeedback = document.getElementById("admission-feedback");
+
 const studentNameInput = document.getElementById("student-name");
 const classLevelSelect = document.getElementById("class-level");
 const schoolNameInput = document.getElementById("school-name");
@@ -52,6 +59,8 @@ let currentLiveSession = null;
 let currentUpcomingSession = null;
 let countdownInterval = null;
 let isSubmitting = false;
+let isLookingUpStudent = false;
+let identifiedStudent = null;
 
 /**
  * Format ISO date string into readable IST time
@@ -207,6 +216,116 @@ async function init() {
 }
 
 /**
+ * Control lookup button state
+ */
+function setLookupLoading(loading) {
+  isLookingUpStudent = loading;
+  if (!lookupStudentBtn) return;
+  lookupStudentBtn.disabled = loading;
+  if (lookupBtnText) lookupBtnText.style.display = loading ? "none" : "inline";
+  if (lookupBtnSpinner) lookupBtnSpinner.style.display = loading ? "inline-block" : "none";
+}
+
+/**
+ * Display admission feedback
+ */
+function showAdmissionFeedback(msg, isSuccess = true) {
+  if (!admissionFeedback) return;
+  admissionFeedback.style.display = "block";
+  if (isSuccess) {
+    admissionFeedback.style.background = "var(--c-success-soft)";
+    admissionFeedback.style.color = "var(--c-success)";
+    admissionFeedback.style.border = "1px solid rgba(15,161,93,0.3)";
+    admissionFeedback.innerHTML = `<strong>✓ Identified:</strong> ${msg}`;
+  } else {
+    admissionFeedback.style.background = "rgba(183,121,31,0.12)";
+    admissionFeedback.style.color = "var(--c-warning)";
+    admissionFeedback.style.border = "1px solid rgba(183,121,31,0.3)";
+    admissionFeedback.innerHTML = `<span>${msg}</span>`;
+  }
+}
+
+/**
+ * Handle auto-fetch of student details by admission number
+ */
+async function handleAdmissionLookup() {
+  if (isLookingUpStudent) return;
+  clearError();
+
+  const admNo = (admissionNumberInput?.value || "").trim();
+  if (!admNo) {
+    showAdmissionFeedback("Please type your admission number first (e.g. SA-1024 or 1024).", false);
+    admissionNumberInput?.focus();
+    return;
+  }
+
+  setLookupLoading(true);
+
+  try {
+    const res = await lookupStudentByAdmission(admNo);
+
+    if (res && res.found && res.student) {
+      const s = res.student;
+      identifiedStudent = s;
+
+      // Auto-fill student full name
+      if (studentNameInput && s.name) {
+        studentNameInput.value = s.name;
+      }
+
+      // Auto-fill class level
+      if (classLevelSelect && s.class) {
+        const rawCls = String(s.class || "");
+        const matched = rawCls.match(/\b(8|9|10|11|12)\b/);
+        if (matched) {
+          classLevelSelect.value = matched[1];
+        }
+      }
+
+      // Auto-fill school name with campus identity
+      if (schoolNameInput) {
+        const branchLabel = s.branch ? `${s.branch} Campus` : "Alappuzha";
+        schoolNameInput.value = `SUCCESS ACADEMY (${branchLabel})`;
+      }
+
+      // Auto-fill phone if available
+      if (phoneNumberInput && s.phone) {
+        // Strip out non-digits or prefix
+        let cleanDigits = String(s.phone).replace(/\D/g, "");
+        if (cleanDigits.length === 12 && cleanDigits.startsWith("91")) {
+          cleanDigits = cleanDigits.substring(2);
+        } else if (cleanDigits.length === 11 && cleanDigits.startsWith("0")) {
+          cleanDigits = cleanDigits.substring(1);
+        }
+        if (cleanDigits.length === 10) {
+          phoneNumberInput.value = cleanDigits;
+        } else {
+          phoneNumberInput.value = s.phone;
+        }
+      }
+
+      showAdmissionFeedback(`${s.name} · Class ${s.class} (${s.branch || "SUCCESS ACADEMY"})`, true);
+
+      // Smooth focus transition to mobile number or submit
+      if (!phoneNumberInput?.value) {
+        phoneNumberInput?.focus();
+      } else {
+        submitCheckinBtn?.focus();
+      }
+    } else {
+      identifiedStudent = null;
+      showAdmissionFeedback(res?.message || `Admission number "${admNo}" not found. You can enter details manually below.`, false);
+    }
+  } catch (err) {
+    console.error("Admission lookup failed:", err);
+    identifiedStudent = null;
+    showAdmissionFeedback("Could not complete lookup. Please enter your details manually.", false);
+  } finally {
+    setLookupLoading(false);
+  }
+}
+
+/**
  * Handle form submission
  */
 async function handleSubmit(e) {
@@ -219,6 +338,7 @@ async function handleSubmit(e) {
   const classVal = parseInt(classLevelSelect?.value, 10);
   const schoolVal = (schoolNameInput?.value || "").trim();
   const phoneVal = (phoneNumberInput?.value || "").trim();
+  const admissionVal = (admissionNumberInput?.value || "").trim();
 
   // Validate Student Name
   if (!nameVal || nameVal.length < 2) {
@@ -258,7 +378,9 @@ async function handleSubmit(e) {
       student_name: nameVal,
       class_level: classVal,
       school_name: schoolVal,
-      phone: normalizedPhone
+      phone: normalizedPhone,
+      admission_number: admissionVal || (identifiedStudent?.admissionNumber || null),
+      is_success_student: Boolean(identifiedStudent || admissionVal)
     };
 
     const res = await submitCheckIn(checkinPayload);
@@ -301,6 +423,19 @@ async function handleSubmit(e) {
 // Attach Event Listeners
 if (checkinForm) {
   checkinForm.addEventListener("submit", handleSubmit);
+}
+
+if (lookupStudentBtn) {
+  lookupStudentBtn.addEventListener("click", handleAdmissionLookup);
+}
+
+if (admissionNumberInput) {
+  admissionNumberInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAdmissionLookup();
+    }
+  });
 }
 
 if (retryCheckBtn) {

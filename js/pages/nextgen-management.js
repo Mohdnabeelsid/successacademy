@@ -784,11 +784,21 @@ function renderAttendeesList() {
     return;
   }
 
-  attendeesTableBody.innerHTML = filtered.map((att, idx) => `
+  attendeesTableBody.innerHTML = filtered.map((att, idx) => {
+    const isSuccess = Boolean(att.is_success_student || att.isSuccessStudent || att.admission_number || att.admissionNumber);
+    const adm = att.admission_number || att.admissionNumber || "";
+    const badgeHtml = isSuccess 
+      ? `<span class="badge" style="background:var(--c-primary-soft); color:var(--c-primary); font-size:10px; font-weight:700; margin-left:4px; border:1px solid rgba(15,161,93,0.3);">SA Student${adm ? ` · ${escapeHtml(adm)}` : ""}</span>`
+      : "";
+
+    return `
     <tr>
       <td style="color:var(--c-text-muted); font-size:11px;">${idx + 1}</td>
       <td>
-        <div style="font-weight:700; color:var(--c-text); font-size:13px;">${escapeHtml(att.student_name)}</div>
+        <div style="font-weight:700; color:var(--c-text); font-size:13px; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+          <span>${escapeHtml(att.student_name)}</span>
+          ${badgeHtml}
+        </div>
       </td>
       <td style="text-align:center;">
         <span class="badge" style="background:#EEF2FA; color:#2E4C8C; font-weight:700;">Class ${escapeHtml(att.class_level)}</span>
@@ -803,7 +813,8 @@ function renderAttendeesList() {
         <div style="font-size:11px; color:var(--c-text-muted);">${formatISTDateTime(att.submitted_at)}</div>
       </td>
     </tr>
-  `).join("");
+  `;
+  }).join("");
 }
 
 function handleExportAttendeesCsv() {

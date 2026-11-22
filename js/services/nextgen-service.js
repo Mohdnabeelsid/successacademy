@@ -169,6 +169,9 @@ export function validateCheckInInput(data = {}, options = {}) {
     errors.push("Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9.");
   }
 
+  const admissionNumber = String(data.admissionNumber || data.admission_number || "").trim();
+  const isSuccessStudent = Boolean(data.isSuccessStudent || data.is_success_student || Boolean(admissionNumber));
+
   if (errors.length > 0 && options.throwOnError) {
     throw new Error(errors.join(" "));
   }
@@ -183,7 +186,11 @@ export function validateCheckInInput(data = {}, options = {}) {
     schoolName: school,
     school_name: school,
     phone: normalizedPhone,
-    phone_normalized: normalizedPhone
+    phone_normalized: normalizedPhone,
+    admissionNumber,
+    admission_number: admissionNumber,
+    isSuccessStudent,
+    is_success_student: isSuccessStudent
   };
 }
 
@@ -355,10 +362,108 @@ export async function getUpcomingSessionInfo() {
 }
 
 /**
+ * Looks up an enrolled SUCCESS ACADEMY student by admission number.
+ * Safely fetches student details (name, class, branch, phone) for quick check-in auto-fill.
+ * Safe for both anonymous and authenticated users.
+ * @param {string} admissionNo
+ * @returns {Promise<{ found: boolean, student?: Object, message?: string }>}
+ */
+export async function lookupStudentByAdmission(admissionNo) {
+  if (!admissionNo || typeof admissionNo !== "string") {
+    return { found: false, message: "Please enter an admission number." };
+  }
+  const clean = admissionNo.trim();
+  if (clean.length === 0) {
+    return { found: false, message: "Please enter an admission number." };
+  }
+
+  // 1. Try secure RPC first (Security Definer - accessible to anon on public page)
+  try {
+    const { data: rpcRes, error: rpcErr } = await supabase.rpc("lookup_student_for_nextgen", {
+      p_admission_no: clean
+    });
+
+    if (rpcErr) {
+      console.warn("RPC lookup_student_for_nextgen warning:", rpcErr);
+    } else if (rpcRes) {
+      if (rpcRes.found && rpcRes.name) {
+        return {
+          found: true,
+          student: {
+            id: rpcRes.id,
+            name: rpcRes.name,
+            class: rpcRes.class,
+            branch: rpcRes.branch,
+            phone: rpcRes.phone || "",
+            admissionNumber: rpcRes.admission_number || clean,
+            isSuccessStudent: true
+          }
+        };
+      }
+      if (rpcRes.found === false) {
+        return { found: false, message: rpcRes.message || `Student with admission number "${clean}" not found.` };
+      }
+    }
+  } catch (rpcEx) {
+    console.warn("RPC invocation exception:", rpcEx);
+  }
+
+  // 2. Direct table query fallback (works when authenticated or if RLS allows)
+  try {
+    const alphanumeric = clean.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const core = alphanumeric.replace(/^SA/, "");
+    const stripped = clean.toLowerCase().replace(/^sa-?/i, "");
+    const candidates = Array.from(new Set([
+      clean,
+      clean.toUpperCase(),
+      clean.toLowerCase(),
+      alphanumeric,
+      core,
+      `SA-${core}`,
+      `SA${core}`,
+      `sa-${core}`,
+      `sa${core}`,
+      stripped,
+      `SA-${stripped}`
+    ])).filter(Boolean);
+
+    const { data: rows, error: qErr } = await supabase
+      .from(TABLES.STUDENTS)
+      .select("id, name, class, branch, phone, admission_number")
+      .in("admission_number", candidates)
+      .limit(1);
+
+    if (!qErr && rows && rows.length > 0) {
+      const row = rows[0];
+      return {
+        found: true,
+        student: {
+          id: row.id,
+          name: row.name,
+          class: row.class,
+          branch: row.branch,
+          phone: row.phone || "",
+          admissionNumber: row.admission_number || clean,
+          isSuccessStudent: true
+        }
+      };
+    }
+  } catch (err) {
+    console.error("Direct student lookup error:", err);
+  }
+
+  return {
+    found: false,
+    message: `Student with admission number "${clean}" not found. Please verify your admission number or fill in your details below.`
+  };
+}
+
+/**
  * Submits student check-in.
- * Atomically verifies session is live, inserts attendee record, and returns Google Meet URL.
- * @param {Object} formData { studentName, classLevel, schoolName, phone }
- * @returns {Promise<{ success: boolean, meetUrl: string, sessionTitle: string, attendeeId?: string }>}
+ * Atomically verifies session is live, inserts/updates attendee record, and returns Google Meet URL.
+ * Enforces UNIQUE phone number per session to eliminate duplicate attendance records.
+ * @param {Object} formData { studentName, classLevel, schoolName, phone, admissionNumber? }
+ * @returns {Promise<{ success: boolean, meetUrl: string, sessionTitle: string, attendeeId?: string, isDuplicate?: boolean }>}
  */
 export async function submitCheckIn(formData) {
   const validation = validateCheckInInput(formData);
@@ -370,14 +475,18 @@ export async function submitCheckIn(formData) {
   const cleanSchool = validation.schoolName;
   const normPhone = validation.phone;
   const clsNum = validation.classLevel;
+  const rawPhone = String(formData.phone || formData.phoneNumber || "").trim() || normPhone;
+  const cleanAdm = validation.admissionNumber || null;
+  const isSuccessStudent = validation.isSuccessStudent || Boolean(cleanAdm);
 
-  // 1. Try atomic database RPC
+  // 1. Try atomic database RPC (prefer updated 5-arg version with admission number)
   try {
     const { data: rpcRes, error: rpcErr } = await supabase.rpc("check_in_nextgen_attendee", {
       p_student_name: cleanName,
       p_class_level: clsNum,
       p_school_name: cleanSchool,
-      p_phone: normPhone
+      p_phone: normPhone,
+      p_admission_number: cleanAdm
     });
 
     if (!rpcErr && rpcRes && (rpcRes.success || rpcRes.meet_url)) {
@@ -385,8 +494,29 @@ export async function submitCheckIn(formData) {
         success: true,
         meetUrl: rpcRes.meet_url,
         sessionTitle: rpcRes.session_title,
-        attendeeId: rpcRes.attendee_id
+        attendeeId: rpcRes.attendee_id,
+        isDuplicate: Boolean(rpcRes.is_duplicate)
       };
+    }
+
+    // If 5-arg RPC does not exist yet in Postgres, try legacy 4-arg RPC
+    if (rpcErr && (rpcErr.message?.includes("function") || rpcErr.message?.includes("schema cache") || rpcErr.code === "PGRST202")) {
+      const { data: legRes, error: legErr } = await supabase.rpc("check_in_nextgen_attendee", {
+        p_student_name: cleanName,
+        p_class_level: clsNum,
+        p_school_name: cleanSchool,
+        p_phone: normPhone
+      });
+
+      if (!legErr && legRes && (legRes.success || legRes.meet_url)) {
+        return {
+          success: true,
+          meetUrl: legRes.meet_url,
+          sessionTitle: legRes.session_title,
+          attendeeId: legRes.attendee_id,
+          isDuplicate: Boolean(legRes.is_duplicate)
+        };
+      }
     }
 
     if (rpcErr && rpcErr.message) {
@@ -398,12 +528,12 @@ export async function submitCheckIn(formData) {
     }
   } catch (err) {
     // If RPC doesn't exist yet on backend, execute client-side transaction fallback
-    if (err.message && !err.message.includes("function") && !err.message.includes("not found")) {
+    if (err.message && !err.message.includes("function") && !err.message.includes("not found") && !err.message.includes("schema cache")) {
       throw err;
     }
   }
 
-  // 2. Direct Fallback Flow (validates live session, inserts attendee, returns meet_url)
+  // 2. Direct Fallback Flow (validates live session, inserts/updates attendee, returns meet_url)
   const { data: liveSessions, error: liveErr } = await supabase
     .from(TABLES.NEXTGEN_SESSIONS)
     .select("id, title, meet_url, status")
@@ -420,10 +550,43 @@ export async function submitCheckIn(formData) {
     student_name: cleanName,
     class_level: clsNum,
     school_name: cleanSchool,
-    phone: phone,
+    phone: rawPhone,
     phone_normalized: normPhone,
+    admission_number: cleanAdm,
+    is_success_student: isSuccessStudent,
     submitted_at: getISTNowIsoTimestamp()
   };
+
+  // Enforce Phone Number Uniqueness: Check if an entry with this phone number already exists for this session
+  const { data: existingAttendees } = await supabase
+    .from(TABLES.NEXTGEN_ATTENDEES)
+    .select("id")
+    .eq("session_id", liveSession.id)
+    .eq("phone_normalized", normPhone)
+    .limit(1);
+
+  if (existingAttendees && existingAttendees.length > 0) {
+    const existingId = existingAttendees[0].id;
+    const { data: updated, error: updErr } = await supabase
+      .from(TABLES.NEXTGEN_ATTENDEES)
+      .update(payload)
+      .eq("id", existingId)
+      .select()
+      .single();
+
+    if (updErr) {
+      console.warn("Could not update existing attendee, returning meet URL:", updErr);
+    }
+
+    return {
+      success: true,
+      meetUrl: liveSession.meet_url,
+      sessionTitle: liveSession.title,
+      attendeeId: existingId,
+      isDuplicate: true,
+      message: "Welcome back! Your attendance check-in has been updated."
+    };
+  }
 
   const { data: inserted, error: insErr } = await supabase
     .from(TABLES.NEXTGEN_ATTENDEES)
@@ -432,12 +595,22 @@ export async function submitCheckIn(formData) {
     .single();
 
   if (insErr) {
-    // If duplicate check-in (same student + phone for same session), allow access to meet link
+    // If duplicate check-in caught by database unique index, update existing and allow access
     if (insErr.code === "23505" || insErr.message?.includes("duplicate key")) {
+      const { data: retryUpdate } = await supabase
+        .from(TABLES.NEXTGEN_ATTENDEES)
+        .update(payload)
+        .eq("session_id", liveSession.id)
+        .eq("phone_normalized", normPhone)
+        .select()
+        .single();
+
       return {
         success: true,
         meetUrl: liveSession.meet_url,
         sessionTitle: liveSession.title,
+        attendeeId: retryUpdate?.id,
+        isDuplicate: true,
         message: "Welcome back! Your attendance was already recorded."
       };
     }
@@ -448,7 +621,8 @@ export async function submitCheckIn(formData) {
     success: true,
     meetUrl: liveSession.meet_url,
     sessionTitle: liveSession.title,
-    attendeeId: inserted?.id
+    attendeeId: inserted?.id,
+    isDuplicate: false
   };
 }
 
@@ -873,6 +1047,8 @@ export async function listSessionAttendees(sessionId, filters = {}) {
     item.school_name = item.schoolName;
     item.phone_normalized = item.phoneNormalized;
     item.submitted_at = item.submittedAt;
+    item.admission_number = item.admissionNumber || row.admission_number || "";
+    item.is_success_student = Boolean(item.isSuccessStudent || row.is_success_student || item.admission_number);
     return item;
   });
 
@@ -881,7 +1057,8 @@ export async function listSessionAttendees(sessionId, filters = {}) {
     list = list.filter(a =>
       (a.studentName || "").toLowerCase().includes(q) ||
       (a.phone || "").includes(q) ||
-      (a.schoolName || "").toLowerCase().includes(q)
+      (a.schoolName || "").toLowerCase().includes(q) ||
+      (a.admissionNumber || a.admission_number || "").toLowerCase().includes(q)
     );
   }
 
@@ -904,8 +1081,10 @@ export function exportSessionAttendeesToCSV(session, attendees = []) {
     { label: "Facilitator", key: "facilitatorName" },
     { label: "Session Date", key: "sessionDate" },
     { label: "Student Name", key: "studentName" },
+    { label: "Admission No.", key: "admissionNumber" },
+    { label: "SUCCESS Student", key: "isSuccessStudent" },
     { label: "Class", key: "classLevel" },
-    { label: "School Name", key: "schoolName" },
+    { label: "School / Institution", key: "schoolName" },
     { label: "Phone Number", key: "phone" },
     { label: "Submitted At", key: "submittedAtFormatted" }
   ];
@@ -917,6 +1096,8 @@ export function exportSessionAttendeesToCSV(session, attendees = []) {
     facilitatorName: session.facilitatorName || session.facilitator_name || "SUCCESS ACADEMY",
     sessionDate: sessionDateFormatted,
     studentName: a.studentName || a.student_name || "",
+    admissionNumber: a.admissionNumber || a.admission_number || "—",
+    isSuccessStudent: (a.isSuccessStudent || a.is_success_student || a.admissionNumber || a.admission_number) ? "Yes" : "No",
     classLevel: (a.classLevel || a.class_level) ? `Class ${a.classLevel || a.class_level}` : "",
     schoolName: a.schoolName || a.school_name || "",
     phone: a.phone || a.phoneNormalized || a.phone_normalized || "",

@@ -32,13 +32,14 @@
         </div>
       </div>
       <div class="topbar-actions flex items-center gap-2">
-        <a href="student-exams.html" class="btn btn-ghost btn-sm">
-          🏆 My Exams & Marks
-        </a>
-        <button class="btn btn-ghost btn-sm" id="open-leave-modal" style="color:var(--c-warning); border-color:rgba(245,158,11,0.3);">
-          ⚠️ Leave / Can't Study
+        <button class="btn btn-ghost btn-sm" id="open-leave-modal" style="color:var(--c-warning); border-color:var(--c-border);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:2px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Report Inability / Leave
         </button>
-        <button class="btn btn-primary btn-sm" id="open-log-modal">+ Add Study Log</button>
+        <button class="btn btn-primary btn-sm" id="open-log-modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:2px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          + Add Study Log
+        </button>
       </div>
     </header>
 
@@ -153,7 +154,9 @@
   <div class="modal">
     <div class="modal-header">
       <div class="flex items-center gap-2">
-        <div style="background:#FFFBEB; color:#D97706; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold;">⚠️</div>
+        <div style="background:rgba(183,121,31,0.12); color:var(--c-warning); width:32px; height:32px; border-radius:var(--r-sm); display:flex; align-items:center; justify-content:center;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
         <h3 style="margin:0;">Report Inability to Study</h3>
       </div>
       <button class="btn-icon" id="close-leave-modal" aria-label="Close modal">✕</button>
@@ -180,7 +183,7 @@
         <label for="leave-notes">Detailed Explanation</label>
         <textarea id="leave-notes" placeholder="Please provide details (e.g. Fever, Traveling to hometown, etc.)" required rows="3"></textarea>
       </div>
-      <button type="submit" class="btn btn-block" id="leave-submit-btn" style="background:#F59E0B; color:#fff; border:none; font-weight:600;">Submit Inability Report</button>
+      <button type="submit" class="btn btn-warning btn-block" id="leave-submit-btn" style="font-weight:600;">Submit Inability Report</button>
     </form>
   </div>
 </div>

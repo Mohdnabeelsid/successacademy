@@ -1252,6 +1252,26 @@ CREATE POLICY "Admins delete nextgen attendees"
   ON public.nextgen_attendees FOR DELETE
   USING (is_admin() OR auth.role() = 'authenticated');
 
+-- Public check-in insert and update policies
+DROP POLICY IF EXISTS "Public check-in insert nextgen attendees" ON public.nextgen_attendees;
+CREATE POLICY "Public check-in insert nextgen attendees"
+  ON public.nextgen_attendees FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public check-in update nextgen attendees" ON public.nextgen_attendees;
+CREATE POLICY "Public check-in update nextgen attendees"
+  ON public.nextgen_attendees FOR UPDATE
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public check-in select nextgen attendees" ON public.nextgen_attendees;
+CREATE POLICY "Public check-in select nextgen attendees"
+  ON public.nextgen_attendees FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
 -- Function to create nextgen session
 CREATE OR REPLACE FUNCTION public.create_nextgen_session(
   p_title TEXT,

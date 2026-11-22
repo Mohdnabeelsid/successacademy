@@ -125,14 +125,14 @@
       </div>
 
       <!-- My SUCCESS Frame Hero Card -->
-      <div class="card" style="background: linear-gradient(135deg, #071A17 0%, #0E3B36 55%, #132A25 100%); color:#FFFFFF; border: 1.5px solid #1F7A7855; margin-bottom: var(--sp-5); overflow:hidden; position:relative; box-shadow: 0 10px 30px rgba(7, 26, 23, 0.2);">
+      <div class="card" style="background: linear-gradient(135deg, var(--c-forest) 0%, var(--c-forest-teal) 100%); color:var(--c-white); border: 1px solid var(--c-forest-teal); margin-bottom: var(--sp-5); overflow:hidden; position:relative; box-shadow: 0 10px 30px rgba(7, 26, 23, 0.2);">
         <div style="position:absolute; right:-40px; top:-40px; width:200px; height:200px; background:radial-gradient(circle, rgba(15,161,93,0.3) 0%, transparent 70%); pointer-events:none;"></div>
         <div class="flex items-center justify-between flex-wrap gap-4" style="position:relative; z-index:1;">
           <div style="max-width: 580px;">
             <div style="display:inline-flex; align-items:center; gap:6px; background:rgba(15,161,93,0.22); color:var(--c-primary-light); border:1px solid rgba(15,161,93,0.4); padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;">
-              🎓 Student Announcement
+              Student Announcement
             </div>
-            <h3 style="margin:0 0 6px 0; font-family:var(--font-family); font-weight:800; font-size:1.5rem; color:#FFFFFF; letter-spacing:0.5px;">
+            <h3 style="margin:0 0 6px 0; font-family:var(--font-family); font-weight:800; font-size:1.5rem; color:var(--c-white); letter-spacing:0.5px;">
               My SUCCESS Admission Frame
             </h3>
             <div style="color:rgba(255, 255, 255, 0.85); font-size:var(--fs-sm); line-height:1.6;">
@@ -144,11 +144,13 @@
           </div>
 
           <div class="flex items-center gap-2 flex-wrap" id="frame-card-actions">
-            <button type="button" class="btn btn-primary" id="open-frame-modal-btn" style="background:var(--gradient-primary); border:none; padding:10px 22px; font-weight:700; font-size:14px; box-shadow:0 4px 14px rgba(15,161,93,0.4);">
-              ✨ Create My Admission Frame
+            <button type="button" class="btn btn-primary" id="open-frame-modal-btn" style="padding:10px 22px; font-weight:700; font-size:14px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              Create My Admission Frame
             </button>
-            <button type="button" class="btn btn-ghost" id="view-saved-frame-btn" style="display:none; color:#FFFFFF; border:1px solid rgba(255,255,255,0.35);">
-              👁️ View Frame
+            <button type="button" class="btn btn-ghost" id="view-saved-frame-btn" style="display:none; color:var(--c-white); border:1px solid rgba(255,255,255,0.35);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              View Frame
             </button>
           </div>
         </div>
