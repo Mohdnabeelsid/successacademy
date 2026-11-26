@@ -147,7 +147,7 @@ export function renderSidebar(role, activeKey, user) {
   root.innerHTML = `
     <aside class="sidebar" id="sidebar" aria-label="Main Navigation">
       <div class="sidebar-brand">
-        <img src="../assets/logo.png" alt="SUCCESS ACADEMY Logo" class="sidebar-logo-img" />
+        <img src="../assets/logo.svg" alt="SUCCESS ACADEMY Logo" class="sidebar-logo-img" />
         <div>
           <div class="name">SUCCESS ACADEMY</div>
           <div class="tag">From Classrooms to Careers.</div>

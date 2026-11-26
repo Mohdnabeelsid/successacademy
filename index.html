@@ -5,7 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#071a17" />
-  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="alternate icon" type="image/png" href="assets/logo.png" />
   <link rel="apple-touch-icon" href="assets/logo.png" />
 
   <title>SUCCESS ACADEMY — Student Development &amp; Future-Readiness Academy | Alappuzha &amp; Mannancherry</title>
@@ -64,7 +65,7 @@
     <div class="nav-inner">
       <!-- Logo -->
       <a href="#hero" class="nav-logo" aria-label="SUCCESS ACADEMY home">
-        <img src="assets/logo.png" alt="SUCCESS ACADEMY Logo" width="36" height="36" class="nav-logo-img" />
+        <img src="assets/logo.svg" alt="SUCCESS ACADEMY Logo" width="36" height="36" class="nav-logo-img" />
         <span class="nav-logo-text">SUCCESS ACADEMY</span>
       </a>
 
@@ -98,7 +99,7 @@
   <div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Navigation Menu" aria-hidden="true">
     <div class="mobile-menu-header">
       <div class="nav-logo">
-        <img src="assets/logo.png" alt="SUCCESS ACADEMY Logo" width="32" height="32" class="nav-logo-img" />
+        <img src="assets/logo.svg" alt="SUCCESS ACADEMY Logo" width="32" height="32" class="nav-logo-img" />
         <span>SUCCESS ACADEMY</span>
       </div>
       <button type="button" class="menu-toggle mobile-close-btn" id="mobile-close" aria-label="Close navigation menu">
@@ -156,14 +157,16 @@
           </div>
 
           <div class="hero-visual">
-            <!-- Photo slot: hidden until real academy student photography is available -->
-            <picture hidden class="hero-photo-slot">
-              <!-- TODO: Add authentic student classroom photo to assets/photos/hero.jpg -->
-              <source srcset="assets/photos/hero.webp" type="image/webp" />
-              <img src="assets/photos/hero.jpg" alt="SUCCESS ACADEMY classroom learning" width="560" height="420" loading="eager" />
-            </picture>
+            <div class="hero-photo-slot" data-animate>
+              <img src="assets/photos/hero.jpg" alt="SUCCESS ACADEMY classroom learning" width="764" height="1024" loading="eager" class="hero-photo-img" />
+              <div class="hero-photo-overlay">
+                <p class="hero-photo-caption">“We don't just help students study. We help them grow into who they're capable of becoming.”</p>
+                <span class="hero-photo-tag">SUCCESS ACADEMY</span>
+              </div>
+            </div>
 
-            <div class="hero-card-fallback">
+            <!-- Fallback kept hidden for no-photo environments -->
+            <div class="hero-card-fallback u-hidden" hidden aria-hidden="true">
               <p class="hero-quote-text">“We don't just help students study. We help them grow into who they're capable of becoming.”</p>
               <span class="hero-quote-tag">SUCCESS ACADEMY POSITIONING</span>
             </div>
@@ -262,14 +265,12 @@
             </a>
           </div>
 
-          <div>
-            <!-- Photo slot -->
-            <picture hidden class="philosophy-photo-slot">
-              <!-- TODO: Add philosophy mentor-student discussion photo to assets/photos/philosophy.jpg -->
-              <img src="assets/photos/philosophy.jpg" alt="Mentoring session at SUCCESS ACADEMY" width="500" height="380" loading="lazy" />
-            </picture>
+          <div class="philosophy-visual-col">
+            <div class="artwork-card philosophy-artwork-card" data-animate>
+              <img src="assets/philosophy.svg" alt="SUCCESS ACADEMY Philosophy — Beyond Conventional Learning" width="1672" height="941" loading="lazy" class="artwork-img philosophy-artwork-img" />
+            </div>
 
-            <div class="statement-card">
+            <div class="statement-card" data-animate data-delay="100">
               <p class="statement-quote">“We don't just ask students what they scored. We help them discover what they can become.”</p>
               <span class="statement-attribution">SUCCESS ACADEMY PHILOSOPHY</span>
             </div>
@@ -471,6 +472,9 @@
       <div class="container">
         <div class="nextgen-hero">
           <span class="section-eyebrow">A SIGNATURE INITIATIVE OF SUCCESS ACADEMY</span>
+          <div class="nextgen-logo-badge" data-animate>
+            <img src="assets/Nextgen Logo.svg" alt="NEXTGEN Student Development Initiative Logo" width="160" height="160" loading="lazy" class="nextgen-logo-img" />
+          </div>
           <h2 class="nextgen-wordmark">NEXTGEN</h2>
           <p class="section-title" style="color:var(--c-white); font-size:clamp(1.5rem, 2.8vw, 2.1rem); margin-bottom:12px;">Preparing students for the challenges beyond the classroom.</p>
           <p class="section-intro nextgen-subtitle">NEXTGEN is our student development initiative designed to expose students to important ideas, practical skills, real-world challenges, and perspectives that traditional academic learning may not always cover.</p>
@@ -520,58 +524,60 @@
           <p class="section-intro">Some students need academic support. Some need encouragement. Some need accountability. Others need somebody to help them understand their strengths and make better decisions. Mentorship creates an environment where students are not simply left to figure everything out on their own.</p>
         </div>
 
-        <div class="mentorship-container">
-          <p style="font-weight:700; color:var(--c-forest); margin-bottom:16px;">At SUCCESS ACADEMY, we believe meaningful guidance involves:</p>
+        <div class="mentorship-grid">
+          <div class="mentorship-principles-col">
+            <p class="mentorship-principles-title">At SUCCESS ACADEMY, we believe meaningful guidance involves:</p>
 
-          <div class="principles-list">
-            <div class="principle-item" data-animate>
-              <span class="principle-num">01</span>
-              <span>Listening to students</span>
-            </div>
-            <div class="principle-item" data-animate data-delay="50">
-              <span class="principle-num">02</span>
-              <span>Understanding their individual challenges</span>
-            </div>
-            <div class="principle-item" data-animate data-delay="100">
-              <span class="principle-num">03</span>
-              <span>Encouraging positive behaviour</span>
-            </div>
-            <div class="principle-item" data-animate data-delay="150">
-              <span class="principle-num">04</span>
-              <span>Setting achievable goals</span>
-            </div>
-            <div class="principle-item" data-animate data-delay="200">
-              <span class="principle-num">05</span>
-              <span>Building accountability</span>
-            </div>
-            <div class="principle-item" data-animate data-delay="250">
-              <span class="principle-num">06</span>
-              <span>Supporting their progress</span>
-            </div>
-            <div class="principle-item" data-animate data-delay="300">
-              <span class="principle-num">07</span>
-              <span>Encouraging independence</span>
+            <div class="principles-list">
+              <div class="principle-item" data-animate>
+                <span class="principle-num">01</span>
+                <span>Listening to students</span>
+              </div>
+              <div class="principle-item" data-animate data-delay="50">
+                <span class="principle-num">02</span>
+                <span>Understanding their individual challenges</span>
+              </div>
+              <div class="principle-item" data-animate data-delay="100">
+                <span class="principle-num">03</span>
+                <span>Encouraging positive behaviour</span>
+              </div>
+              <div class="principle-item" data-animate data-delay="150">
+                <span class="principle-num">04</span>
+                <span>Setting achievable goals</span>
+              </div>
+              <div class="principle-item" data-animate data-delay="200">
+                <span class="principle-num">05</span>
+                <span>Building accountability</span>
+              </div>
+              <div class="principle-item" data-animate data-delay="250">
+                <span class="principle-num">06</span>
+                <span>Supporting their progress</span>
+              </div>
+              <div class="principle-item" data-animate data-delay="300">
+                <span class="principle-num">07</span>
+                <span>Encouraging independence</span>
+              </div>
             </div>
           </div>
 
-          <div class="statement-card mt-36">
-            <p class="statement-quote">“Guidance should not make students dependent. It should help them become capable of guiding themselves.”</p>
-            <span class="statement-attribution">MENTORSHIP PHILOSOPHY</span>
-          </div>
-
-          <!-- Photo slot -->
-          <picture hidden class="mentorship-photo-slot">
-            <!-- TODO: Add authentic mentor-student discussion photo to assets/photos/mentorship.jpg -->
-            <img src="assets/photos/mentorship.jpg" alt="Mentoring guidance at SUCCESS ACADEMY" width="800" height="450" loading="lazy" />
-          </picture>
-
-          <!-- Hidden Mentors Card Component -->
-          <div hidden class="mentors-card-component u-hidden" aria-hidden="true">
-            <!-- TODO: Build mentor cards once faculty names, roles, and consent are verified with owner -->
-            <div class="mentor-card">
-              <span class="mentor-name">Faculty Member</span>
-              <span class="mentor-role">Academic Mentor</span>
+          <div class="mentorship-visual-col">
+            <div class="artwork-card mentorship-artwork-card" data-animate>
+              <img src="assets/Mentoring Session at SUCCESS ACADEMY.svg" alt="Mentoring Session at SUCCESS ACADEMY — Personal Guidance" width="1254" height="1254" loading="lazy" class="artwork-img mentorship-artwork-img" />
             </div>
+
+            <div class="statement-card" data-animate data-delay="100">
+              <p class="statement-quote">“Guidance should not make students dependent. It should help them become capable of guiding themselves.”</p>
+              <span class="statement-attribution">MENTORSHIP PHILOSOPHY</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hidden Mentors Card Component -->
+        <div hidden class="mentors-card-component u-hidden" aria-hidden="true">
+          <!-- TODO: Build mentor cards once faculty names, roles, and consent are verified with owner -->
+          <div class="mentor-card">
+            <span class="mentor-name">Faculty Member</span>
+            <span class="mentor-role">Academic Mentor</span>
           </div>
         </div>
       </div>
@@ -1146,7 +1152,7 @@
         <!-- Brand -->
         <div class="footer-brand">
           <div class="footer-brand-title">
-            <img src="assets/logo.png" alt="SUCCESS ACADEMY Logo" width="28" height="28" />
+            <img src="assets/logo.svg" alt="SUCCESS ACADEMY Logo" width="28" height="28" />
             <span>SUCCESS ACADEMY</span>
           </div>
           <p class="footer-brand-desc">

@@ -602,6 +602,68 @@ button {
   line-height: 1.5;
 }
 
+.hero-visual {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.hero-photo-slot {
+  position: relative;
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(16, 168, 115, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  transition: transform 0.28s ease, box-shadow 0.28s ease;
+}
+
+.hero-photo-slot:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(16, 168, 115, 0.4);
+}
+
+.hero-photo-img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 764 / 1024;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-photo-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 36px 24px 20px 24px;
+  background: linear-gradient(to top, rgba(7, 26, 23, 0.95) 0%, rgba(7, 26, 23, 0.7) 60%, transparent 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hero-photo-caption {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--c-white);
+  line-height: 1.45;
+  margin: 0;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.hero-photo-tag {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-primary);
+}
+
 .hero-card-fallback {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -747,6 +809,38 @@ button {
   }
 }
 
+.philosophy-visual-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.artwork-card {
+  position: relative;
+  background: var(--surface-card);
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(7, 26, 23, 0.06);
+  transition: transform 0.24s ease, box-shadow 0.24s ease;
+}
+
+.artwork-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(7, 26, 23, 0.1);
+}
+
+.artwork-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.philosophy-artwork-img {
+  aspect-ratio: 1672 / 941;
+  object-fit: cover;
+}
+
 /* ─────────────────────────────────────────
    9. SECTION 4: SIX PILLARS
 ───────────────────────────────────────── */
@@ -883,6 +977,33 @@ button {
   margin: 0 auto 48px auto;
 }
 
+.nextgen-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16px auto 14px auto;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  transition: transform 0.24s ease, box-shadow 0.24s ease;
+}
+
+.nextgen-logo-badge:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.nextgen-logo-img {
+  width: clamp(120px, 16vw, 150px);
+  height: clamp(120px, 16vw, 150px);
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: 16px;
+  display: block;
+}
+
 .nextgen-wordmark {
   font-size: clamp(2.8rem, 6vw, 4.5rem);
   font-weight: 800;
@@ -960,6 +1081,49 @@ button {
   font-weight: 800;
   color: var(--c-primary-strong);
   width: 24px;
+}
+
+.mentorship-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 48px;
+  align-items: center;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.mentorship-principles-title {
+  font-weight: 700;
+  color: var(--c-forest);
+  margin-bottom: 20px;
+  font-size: 1.05rem;
+}
+
+.mentorship-grid .principles-list {
+  margin: 0;
+}
+
+.mentorship-visual-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mentorship-artwork-card {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.mentorship-artwork-img {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+@media (max-width: 960px) {
+  .mentorship-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
 }
 
 /* ─────────────────────────────────────────
