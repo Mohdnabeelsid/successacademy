@@ -4,10 +4,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
   <title>My Fees — SUCCESS Learning Log</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="../css/variables.css">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
@@ -70,7 +82,7 @@
         </div>
 
         <!-- Stat / Status Cards -->
-        <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: var(--sp-5);">
+        <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: var(--sp-5);">
           <!-- Admission Fee Status -->
           <div class="card card-stat">
             <div class="stat-label">Admission Fee</div>
@@ -89,12 +101,21 @@
             </div>
           </div>
 
-          <!-- Monthly Fee Rate for Class -->
+          <!-- Total Outstanding / Arrears -->
           <div class="card card-stat">
-            <div class="stat-label">Monthly Fee Rate</div>
-            <div class="stat-value" id="card-fee-rate" style="color: var(--c-primary);">₹0</div>
-            <div id="card-fee-rate-sub" style="font-size: var(--fs-xs); color: var(--c-text-muted);">
-              Standard rate for your class
+            <div class="stat-label">Total Arrears / Dues</div>
+            <div class="stat-value" id="card-total-arrears" style="font-size: var(--fs-md); margin: 6px 0; color: var(--c-danger);">₹0</div>
+            <div id="card-arrears-detail" style="font-size: var(--fs-xs); color: var(--c-text-muted);">
+              All unpaid charges
+            </div>
+          </div>
+
+          <!-- Advance Credit Balance -->
+          <div class="card card-stat">
+            <div class="stat-label">Advance Credit</div>
+            <div class="stat-value" id="card-credit-balance" style="font-size: var(--fs-md); margin: 6px 0; color: var(--c-primary);">₹0</div>
+            <div id="card-credit-detail" style="font-size: var(--fs-xs); color: var(--c-text-muted);">
+              Unallocated advance
             </div>
           </div>
 
@@ -123,17 +144,18 @@
             <table class="data-table" id="student-fees-table" style="width: 100%;">
               <thead>
                 <tr>
-                  <th>Payment Date</th>
-                  <th>Fee Type</th>
-                  <th>Period</th>
-                  <th>Amount</th>
-                  <th>Payment Method</th>
-                  <th>Remarks</th>
+                  <th style="width:14%;">Payment Date</th>
+                  <th style="width:18%;">Receipt No</th>
+                  <th style="width:16%;">Fee Type</th>
+                  <th style="width:18%;">Period / Charges</th>
+                  <th style="width:12%;">Amount</th>
+                  <th style="width:10%;">Method</th>
+                  <th style="width:12%;">Status</th>
                 </tr>
               </thead>
               <tbody id="student-fees-tbody">
                 <tr>
-                  <td colspan="6" style="text-align: center; padding: 36px; color: var(--c-text-muted);">
+                  <td colspan="7" style="text-align: center; padding: 36px; color: var(--c-text-muted);">
                     Loading payment records...
                   </td>
                 </tr>

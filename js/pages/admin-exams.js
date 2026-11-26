@@ -40,6 +40,7 @@ import { formatLogDate, getISTTodayIso, format12Hour } from "../utils/date-time.
 // Fix #10/#11: import shared helpers instead of duplicating them
 import { escapeHtml, getExamTypeBadge } from "../utils/exam-ui.js";
 import { showConfirmModal } from "../components/confirm-modal.js";
+import { getChartColors, getStandardChartOptions, renderScreenReaderChartTable, registerChartTheme } from "../utils/chart-theme.js";
 
 const CLASSES_LIST = ["10", "9", "8", "7", "6", "5", "11 Science", "11 Commerce", "12 Science", "12 Commerce"];
 
@@ -251,9 +252,9 @@ function renderExamsTable() {
              <span class="badge-unpublished">Draft (Hidden)</span>
            </button>`;
 
-      const marksActionLabel = comp.isLocked ? "🔒 View Locked Marks" : "📝 Enter / Sync Marks";
+      const marksActionLabel = comp.isLocked ? "View Locked Marks" : "Enter / Sync Marks";
       const completionText = comp.isComplete
-        ? `<span style="color:var(--c-success); font-weight:700;">✓ All ${comp.totalStudents} graded</span>`
+        ? `<span style="color:var(--c-success); font-weight:700;">All ${comp.totalStudents} graded</span>`
         : `<span><strong>${comp.accountedCount}</strong> / ${comp.totalStudents} graded ${comp.missingCount > 0 ? `<span style="color:#D97706; font-weight:700;">(${comp.missingCount} missing)</span>` : ''}</span>`;
 
       return `
@@ -304,7 +305,7 @@ function renderExamsTable() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             </button>
             <button class="btn btn-ghost btn-sm" data-scale="${e.id}" title="Dynamic Grading Scale" style="padding:0; width:32px; height:32px; min-width:32px; display:inline-flex; align-items:center; justify-content:center;">
-              <span style="font-size:14px; pointer-events:none;">📐</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none;"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
             </button>
             <button class="btn btn-ghost btn-sm" data-edit="${e.id}" title="Edit Exam" style="padding:6px 10px;">Edit</button>
             <button class="btn btn-ghost btn-sm" data-delete="${e.id}" title="Delete Exam" style="color:var(--c-danger); padding:6px 10px;">Delete</button>
@@ -372,7 +373,7 @@ function renderSubjectConfigs() {
       <div class="card" style="padding:var(--sp-4); border:1.5px solid var(--c-border); background:var(--surface-0);" data-class-section="${escapeHtml(cls)}">
         <div class="flex items-center justify-between" style="margin-bottom:var(--sp-3); padding-bottom:8px; border-bottom:1px solid var(--c-border); flex-wrap:wrap; gap:8px;">
           <div style="font-weight:700; font-size:var(--fs-sm); color:var(--c-dark);">
-            📘 Class ${escapeHtml(cls)} <span style="font-size:var(--fs-xs); color:var(--c-slate-500); font-weight:500;">(${subjects.length} Subjects)</span>
+            Class ${escapeHtml(cls)} <span style="font-size:var(--fs-xs); color:var(--c-slate-500); font-weight:500;">(${subjects.length} Subjects)</span>
           </div>
           <div class="flex items-center gap-2" style="font-size:var(--fs-xs);">
             <span style="color:var(--c-slate-500); font-weight:600;">Quick Fill:</span>
@@ -929,7 +930,7 @@ function wireEvents() {
       toast.error(err.message || "Failed to finalize exam marks.");
     } finally {
       finalizeBtn.disabled = false;
-      finalizeBtn.textContent = "🔒 Finalize & Lock Marks";
+      finalizeBtn.textContent = "Finalize & Lock Marks";
     }
   });
 
@@ -968,7 +969,7 @@ function wireEvents() {
       toast.error(err.message || "Failed to unlock exam marks.");
     } finally {
       unlockBtn.disabled = false;
-      unlockBtn.textContent = "🔓 Unlock for Corrections";
+      unlockBtn.textContent = "Unlock for Corrections";
     }
   });
 
@@ -1005,7 +1006,7 @@ function wireEvents() {
     } else {
       btn.style.background = "";
       btn.style.color = "";
-      btn.textContent = "⚠️ Missing Only";
+      btn.textContent = "Missing Only";
     }
     applyMarksTableFilter();
   });
@@ -1046,7 +1047,7 @@ function updateMarksModalBadges(exam, isLocked = false) {
     pubBadge.innerHTML = exam?.isPublished ? '<span class="pulse-dot-green"></span> Published' : 'Unpublished (Draft)';
   }
   if (pubBtn) {
-    pubBtn.textContent = exam?.isPublished ? "🔒 Unpublish from Students" : "📢 Publish to Students";
+    pubBtn.textContent = exam?.isPublished ? "Unpublish from Students" : "Publish to Students";
   }
 
   if (isLocked) {
@@ -1120,7 +1121,7 @@ async function openMarksEntryModal(examId) {
   if (filterBtn) {
     filterBtn.style.background = "";
     filterBtn.style.color = "";
-    filterBtn.textContent = "⚠️ Missing Only";
+    filterBtn.textContent = "Missing Only";
   }
 
   const tbody = document.getElementById("marks-table-body");
@@ -1184,11 +1185,11 @@ async function openMarksEntryModal(examId) {
         }
 
         const sourceTag = mark?.status === "locked"
-          ? '<span style="font-size:10px; padding:2px 6px; border-radius:4px; background:#DCFCE7; color:#166534; font-weight:700; margin-top:2px; display:inline-block;">🔒 Locked</span>'
+          ? '<span class="badge badge--locked">Locked</span>'
           : mark?.enteredBy === "student"
-          ? '<span style="font-size:10px; padding:2px 6px; border-radius:4px; background:#EFF6FF; color:#1D4ED8; font-weight:600; margin-top:2px; display:inline-block;">👤 Student Entry</span>'
+          ? '<span class="badge badge--info">Student Entry</span>'
           : mark?.enteredBy === "admin"
-          ? '<span style="font-size:10px; padding:2px 6px; border-radius:4px; background:#F3F4F6; color:#4B5563; font-weight:600; margin-top:2px; display:inline-block;">🛡️ Admin Entry</span>'
+          ? '<span class="badge">Admin Entry</span>'
           : '<span style="font-size:10px; color:var(--c-slate-400);">Not entered</span>';
 
         const disabledAttr = isLocked ? "disabled" : "";
@@ -1248,7 +1249,7 @@ async function openMarksEntryModal(examId) {
               const res = calculateGrade(val, max, { passingMarks: exam.passingMarks });
               if (res.status === "Error") {
                 mInput.style.borderColor = "var(--c-danger)";
-                gCell.innerHTML = `<span class="badge badge-danger" title="${escapeHtml(res.error || '')}">⚠️ ${res.error?.includes("exceed") ? "Exceeds Max" : "Invalid"}</span>`;
+                gCell.innerHTML = `<span class="badge badge-danger" title="${escapeHtml(res.error || '')}">${res.error?.includes("exceed") ? "Exceeds Max" : "Invalid"}</span>`;
               } else {
                 mInput.style.borderColor = "";
                 const passLabel = res.passed
@@ -1319,46 +1320,45 @@ async function openAnalyticsModal(examId) {
       }
     });
 
-    const ctx = document.getElementById("grade-distribution-chart")?.getContext("2d");
+    const canvasEl = document.getElementById("grade-distribution-chart");
+    const ctx = canvasEl?.getContext("2d");
     if (ctx) {
       if (analyticsChartInstance) analyticsChartInstance.destroy();
+
+      const chartColors = getChartColors();
+      const labels = Object.keys(gradesCount);
+      const dataValues = Object.values(gradesCount);
 
       analyticsChartInstance = new Chart(ctx, {
         type: "bar",
         data: {
-          labels: Object.keys(gradesCount),
+          labels,
           datasets: [
             {
               label: "Number of Students",
-              data: Object.values(gradesCount),
-              backgroundColor: [
-                "#0FA15D", // A+
-                "#10B981", // A
-                "#0D9488", // B+
-                "#1F7A78", // B
-                "#2E4C8C", // C+
-                "#D97706", // C
-                "#F59E0B", // D+
-                "#CA8A04", // D
-                "#EA580C", // E
-                "#EF4444"  // F
-              ],
+              data: dataValues,
+              backgroundColor: chartColors.gradePalette,
               borderRadius: 6
             }
           ]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: { stepSize: 1 }
-            }
-          }
+        options: getStandardChartOptions({
+          showLegend: false,
+          yMin: 0,
+          stepSize: 1
+        })
+      });
+
+      renderScreenReaderChartTable(
+        canvasEl,
+        ["Grade", "Students Count"],
+        labels.map((g, i) => [g, dataValues[i]]),
+        `Grade Distribution for ${exam?.title || "Exam"}`
+      );
+
+      registerChartTheme(analyticsChartInstance, (chart, colors) => {
+        if (chart.data?.datasets?.[0]) {
+          chart.data.datasets[0].backgroundColor = colors.gradePalette;
         }
       });
     }
@@ -1594,7 +1594,7 @@ function updateTestMarkResult() {
 
   const res = calculateGrade(val, total);
   if (res.status === "Error") {
-    resultPill.innerHTML = `<span class="badge badge-danger" style="font-size:11px; font-weight:600;">⚠️ ${res.error}</span>`;
+    resultPill.innerHTML = `<span class="badge badge-danger" style="font-size:11px; font-weight:600;">${res.error}</span>`;
     return;
   }
 
@@ -1603,7 +1603,7 @@ function updateTestMarkResult() {
     <span style="font-weight:700; color:var(--c-dark); font-size:13px;">${res.percentageFormatted}</span>
     <span style="color:var(--c-slate-500); font-size:12px;">(GP: ${res.gradePoint} · ${res.label})</span>
     <span style="font-weight:700; color:${res.passed ? "var(--c-success)" : "var(--c-danger)"}; font-size:11px; padding:2px 6px; border-radius:4px; background:${res.passed ? "rgba(15,161,93,0.1)" : "rgba(239,68,68,0.1)"};">
-      ${res.passed ? "✓ PASS" : "✗ FAIL"}
+      ${res.passed ? "PASS" : "FAIL"}
     </span>
   `;
 }

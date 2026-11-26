@@ -110,7 +110,7 @@ async function loadAlerts() {
     let itemsHtml = "";
     alerts.forEach(entry => {
       const p = entry.priority;
-      const icon = SESSION_TYPE_ICONS[entry.sessionType] || "📌";
+      const icon = "";
       const timeStr = formatEntryTime(entry);
 
       itemsHtml += `
@@ -124,7 +124,7 @@ async function loadAlerts() {
           </div>
           <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
             <strong>${escapeHtml(timeStr)}</strong>
-            ${entry.location ? `<span style="color:var(--c-text-muted);">· 📍 ${escapeHtml(entry.location)}</span>` : ""}
+            ${entry.location ? `<span style="color:var(--c-text-muted);">· ${escapeHtml(entry.location)}</span>` : ""}
           </div>
         </div>
       `;
@@ -228,7 +228,7 @@ function renderStudentWeekGrid(grouped) {
     } else {
       dayEntries.forEach(entry => {
         const typeClass = `card-type-${(entry.sessionType || "class").toLowerCase()}`;
-        const icon = SESSION_TYPE_ICONS[entry.sessionType] || "📌";
+        const icon = "";
         const timeFormatted = formatEntryTime(entry);
 
         html += `

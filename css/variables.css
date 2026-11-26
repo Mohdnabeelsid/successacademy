@@ -1,64 +1,93 @@
 /* ==========================================================================
    SUCCESS ACADEMY — GLOBAL DESIGN TOKENS
    Brand: SUCCESS ACADEMY — "From Classrooms to Careers."
+   A student development academy, NOT a tuition centre or coaching factory.
    Design direction: White-first / Institutional / Premium / Future-ready
-   Typography: Montserrat
+   Typography: Montserrat, Noto Sans Malayalam
    ========================================================================== */
 
 :root {
   /* ------------------------------------------------------------------------
-     01. BRAND COLORS
+     01. OFFICIAL BRAND PALETTE
      ------------------------------------------------------------------------ */
-  --c-white: #FFFFFF;
-  --c-primary: #0FA15D;
-  /* Emerald — primary actions */
+  --c-forest: #071A17;         /* Ink, dark surfaces, institutional anchor */
+  --c-primary: #10A873;        /* Accent: icons, large text, highlights on dark */
   --c-primary-hover: #0C8E51;
-  --c-primary-soft: #EAF8F1;
+  --c-primary-soft: #E7F6F1;   /* Soft background tint ~8-12% */
 
-  --c-secondary: #1F7A78;
-  /* Teal — development / secondary */
-  --c-secondary-hover: #196765;
-  --c-secondary-soft: #EAF5F4;
+  --c-primary-strong: #0A7A6E; /* Fills, buttons, links, small text on white (5.22:1) */
+  --c-primary-strong-hover: #086359;
+  --c-primary-strong-soft: #E6F2F0;
 
-  --c-academic: #2E4C8C;
-  /* Academic blue */
-  --c-academic-soft: #EEF2FA;
+  --c-teal: #0E9FA1;           /* Secondary accent, info, chart series */
+  --c-teal-hover: #0B8082;
+  --c-teal-soft: #E7F5F5;
 
-  --c-forest: #071A17;
-  /* Institutional dark */
-  --c-forest-teal: #0E3B36;
+  --c-white: #FFFFFF;
+  --c-forest-teal: #0E3B36;    /* Dark forest teal for deep surfaces */
 
-  --c-beige: #D8C7AA;
+  /* Legacy aliases for backward compatibility */
+  --c-academic: var(--c-teal);
+  --c-academic-soft: var(--c-teal-soft);
+  --c-beige: #0E9FA1;          /* Retired brand colour; aliased to teal */
+  --c-secondary: var(--c-teal);
+  --c-secondary-hover: var(--c-teal-hover);
+  --c-secondary-soft: var(--c-teal-soft);
 
   /* ------------------------------------------------------------------------
-     02. SEMANTIC COLORS
+     02. SEMANTIC COLORS (Defined once, verified >= 4.5:1 on white surfaces)
      ------------------------------------------------------------------------ */
-  --c-success: #0FA15D;
-  --c-success-soft: #EAF8F1;
+  --c-success: #0A7A6E;        /* Accessible green (5.22:1 on white) */
+  --c-success-soft: #E6F6F0;
 
-  --c-info: #2E4C8C;
-  --c-info-soft: #EEF2FA;
+  --c-info: #0A738A;           /* Accessible deep cyan/teal (5.48:1 on white) */
+  --c-info-soft: #E8F5F8;
 
-  --c-warning: #B7791F;
-  --c-warning-soft: #FFF7E8;
+  --c-warning: #945700;        /* Accessible deep amber (5.80:1 on white) */
+  --c-warning-soft: #FEF6E7;
 
-  --c-danger: #B42318;
+  --c-danger: #B42318;         /* Accessible crimson (6.57:1 on white) */
   --c-danger-soft: #FDEDEC;
 
   /* ------------------------------------------------------------------------
-     03. TEXT / NEUTRALS
+     03. STATUS TOKENS
      ------------------------------------------------------------------------ */
-  --c-text: #071A17;
-  --c-text-secondary: #33433F;
-  --c-text-muted: #66706D;
-  --c-text-subtle: #8A9692;
+  --status-present: var(--c-success);
+  --status-present-soft: var(--c-success-soft);
+  --status-late: var(--c-warning);
+  --status-late-soft: var(--c-warning-soft);
+  --status-absent: var(--c-danger);
+  --status-absent-soft: var(--c-danger-soft);
+  --status-pending: var(--c-warning);
+  --status-pending-soft: var(--c-warning-soft);
+  --status-locked: #4B5E58;
+  --status-locked-soft: #E9EFEC;
+
+  /* ------------------------------------------------------------------------
+     04. CHART SERIES TOKENS
+     Built from primary / teal / forest tints + one danger
+     ------------------------------------------------------------------------ */
+  --chart-1: #0A7A6E;          /* Primary strong */
+  --chart-2: #0E9FA1;          /* Teal */
+  --chart-3: #10A873;          /* Primary accent */
+  --chart-4: #23524B;          /* Forest slate */
+  --chart-5: #66706D;          /* Neutral gray */
+  --chart-6: #B42318;          /* Danger / Fail */
+
+  /* ------------------------------------------------------------------------
+     05. TEXT / NEUTRALS (Forest-tinted)
+     ------------------------------------------------------------------------ */
+  --c-text: #071A17;           /* Ink, 17.96:1 on white */
+  --c-text-secondary: #33433F; /* Secondary text, 9.8:1 on white */
+  --c-text-muted: #596561;     /* Muted body text, 6.07:1 on white */
+  --c-text-subtle: #7A8884;    /* Subtle borders/icons */
 
   --c-neutral-900: #071A17;
   --c-neutral-800: #132A25;
   --c-neutral-700: #33433F;
   --c-neutral-600: #4B5E58;
-  --c-neutral-500: #66706D;
-  --c-neutral-400: #8A9692;
+  --c-neutral-500: #596561;
+  --c-neutral-400: #7A8884;
   --c-neutral-300: #B7C2BE;
   --c-neutral-200: #D8E0DD;
   --c-neutral-100: #E9EFEC;
@@ -68,7 +97,7 @@
   --c-border-subtle: #ECF1EE;
 
   /* ------------------------------------------------------------------------
-     04. SURFACES
+     06. SURFACES
      ------------------------------------------------------------------------ */
   --surface-page: #F8FAF9;
   --surface-0: #FFFFFF;
@@ -78,24 +107,41 @@
 
   --surface-sidebar: #071A17;
   --surface-sidebar-hover: #0E3B36;
-  --surface-sidebar-active: #0FA15D;
+  --surface-sidebar-active: #0A7A6E;
   --surface-dark: #071A17;
 
   /* ------------------------------------------------------------------------
-     05. GRADIENTS
-     Use sparingly. The portal should remain mostly flat and institutional.
+     07. FOCUS RING, INTERACTIVE & TOUCH TARGETS
      ------------------------------------------------------------------------ */
-  --gradient-brand: linear-gradient(135deg, #0FA15D 0%, #1F7A78 100%);
-  --gradient-academic: linear-gradient(135deg, #2E4C8C 0%, #1F7A78 100%);
+  --focus-ring: 0 0 0 2px var(--surface-0, #FFFFFF), 0 0 0 4px var(--c-primary-strong);
+  --focus-ring-dark: 0 0 0 2px var(--surface-sidebar, #020907), 0 0 0 4px var(--c-primary);
+  --touch-min: 44px;
+
+  /* ------------------------------------------------------------------------
+     08. Z-INDEX SCALE
+     ------------------------------------------------------------------------ */
+  --z-base: 1;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-drawer: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 500;
+  --z-toast: 600;
+  --z-tooltip: 700;
+
+  /* ------------------------------------------------------------------------
+     09. GRADIENTS (Restrained)
+     ------------------------------------------------------------------------ */
+  --gradient-brand: linear-gradient(135deg, #0A7A6E 0%, #0E9FA1 100%);
+  --gradient-academic: linear-gradient(135deg, #0E9FA1 0%, #0A7A6E 100%);
   --gradient-dark: linear-gradient(160deg, #071A17 0%, #0E3B36 100%);
-  --gradient-mesh: radial-gradient(circle at 10% 20%, rgba(15, 161, 93, 0.12) 0%, transparent 40%);
+  --gradient-mesh: radial-gradient(circle at 10% 20%, rgba(10, 122, 110, 0.10) 0%, transparent 40%);
   --gradient-primary: var(--gradient-brand);
 
   /* ------------------------------------------------------------------------
-     06. TYPOGRAPHY
+     10. TYPOGRAPHY
      ------------------------------------------------------------------------ */
-  --font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  --font-family: "Montserrat", "Noto Sans Malayalam", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -103,23 +149,22 @@
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
 
-  --fs-2xs: 0.6875rem;
-  --fs-xs: 0.75rem;
-  --fs-sm: 0.875rem;
-  --fs-base: 0.9375rem;
-  --fs-md: 1rem;
-  --fs-lg: 1.125rem;
-  --fs-xl: 1.375rem;
-  --fs-2xl: 1.75rem;
-  --fs-3xl: 2.25rem;
-  --fs-4xl: 3rem;
+  --fs-2xs: 0.6875rem; /* 11px - strictly no text under 11px */
+  --fs-xs: 0.75rem;    /* 12px */
+  --fs-sm: 0.875rem;   /* 14px */
+  --fs-base: 0.9375rem;/* 15px */
+  --fs-md: 1rem;       /* 16px */
+  --fs-lg: 1.125rem;   /* 18px */
+  --fs-xl: 1.375rem;   /* 22px */
+  --fs-2xl: 1.75rem;   /* 28px */
+  --fs-3xl: 2.25rem;   /* 36px */
+  --fs-4xl: 3rem;      /* 48px */
 
-  /* Backward-compatible aliases */
   --font-display: var(--font-family);
   --font-body: var(--font-family);
 
   /* ------------------------------------------------------------------------
-     07. SPACING
+     11. SPACING
      ------------------------------------------------------------------------ */
   --sp-1: 4px;
   --sp-2: 8px;
@@ -134,7 +179,7 @@
   --sp-11: 80px;
 
   /* ------------------------------------------------------------------------
-     08. RADIUS
+     12. RADIUS
      ------------------------------------------------------------------------ */
   --r-xs: 6px;
   --r-sm: 8px;
@@ -144,17 +189,16 @@
   --r-full: 9999px;
 
   /* ------------------------------------------------------------------------
-     09. SHADOWS
+     13. SHADOWS
      ------------------------------------------------------------------------ */
   --shadow-xs: 0 1px 2px rgba(7, 26, 23, 0.04);
   --shadow-sm: 0 2px 8px rgba(7, 26, 23, 0.05);
   --shadow-md: 0 8px 24px rgba(7, 26, 23, 0.07);
   --shadow-lg: 0 18px 45px rgba(7, 26, 23, 0.10);
-
-  --shadow-focus: 0 0 0 3px rgba(15, 161, 93, 0.14);
+  --shadow-focus: var(--focus-ring);
 
   /* ------------------------------------------------------------------------
-     10. MOTION
+     14. MOTION
      ------------------------------------------------------------------------ */
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -164,21 +208,19 @@
   --dur-slow: 400ms;
 
   /* ------------------------------------------------------------------------
-     11. LAYOUT
+     15. LAYOUT
      ------------------------------------------------------------------------ */
   --sidebar-w: 248px;
   --topbar-h: 68px;
   --container-max: 1280px;
 
   /* ------------------------------------------------------------------------
-     12. COMPATIBILITY & SYSTEM ALIASES
-     Safeguards against legacy color references across existing code.
+     16. COMPATIBILITY & SYSTEM ALIASES
      ------------------------------------------------------------------------ */
-  --c-primary-light: #34D399;
-  --c-primary-dark: var(--c-primary-hover);
+  --c-primary-light: #10A873;
+  --c-primary-dark: var(--c-primary-strong-hover);
   --c-accent: var(--c-primary);
-  --c-teal: var(--c-secondary);
-  --c-blue: var(--c-academic);
+  --c-blue: var(--c-teal);
   --c-ink: var(--c-forest);
   --c-dark: var(--c-forest);
   --c-dark-forest-teal: var(--c-forest-teal);
@@ -194,12 +236,10 @@
   --c-slate-800: var(--c-neutral-800);
   --c-slate-900: var(--c-neutral-900);
 
-  /* Surface Aliases */
   --c-surface: var(--surface-0);
   --c-surface-card: var(--surface-card);
   --c-bg-card: var(--surface-card);
 
-  /* Typography & Radius Aliases */
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   --r-circle: var(--r-full);
 
@@ -212,39 +252,73 @@
 
 /* ==========================================================================
    DARK THEME
+   Distinct visual separation:
+   - Sidebar (#020907) is visibly darker than Page (#061512)
+   - Cards (#0D221C) are visibly lifted above Page
+   - All text/surface pairs maintain >= 4.5:1 contrast
    ========================================================================== */
 
 [data-theme="dark"] {
-  --c-text: #F2F7F4;
-  --c-text-secondary: #D0DDD7;
-  --c-text-muted: #9AAEA6;
-  --c-text-subtle: #71857D;
+  --c-text: #F0F6F3;
+  --c-text-secondary: #C2D5CD;
+  --c-text-muted: #8EA89E;
+  --c-text-subtle: #6D827A;
 
-  --c-neutral-900: #F2F7F4;
-  --c-neutral-800: #DCE9E3;
-  --c-neutral-700: #C1D1CA;
-  --c-neutral-600: #9AAEA6;
-  --c-neutral-500: #82978E;
-  --c-neutral-400: #657A71;
-  --c-neutral-300: #40574F;
-  --c-neutral-200: #29423A;
-  --c-neutral-100: #1B332C;
-  --c-neutral-50: #122820;
+  --c-neutral-900: #F0F6F3;
+  --c-neutral-800: #D8E5DF;
+  --c-neutral-700: #C2D5CD;
+  --c-neutral-600: #8EA89E;
+  --c-neutral-500: #768E85;
+  --c-neutral-400: #5D746C;
+  --c-neutral-300: #3E544D;
+  --c-neutral-200: #253C35;
+  --c-neutral-100: #172D26;
+  --c-neutral-50: #0E201B;
 
-  --c-border: #234039;
-  --c-border-subtle: #19332C;
+  --c-border: #1C3831;
+  --c-border-subtle: #142B25;
 
-  --surface-page: #081915;
-  --surface-0: #0B211B;
-  --surface-1: #0A1C18;
-  --surface-2: #102A23;
-  --surface-card: #0D251F;
+  /* Clear 3-tier dark surface hierarchy */
+  --surface-sidebar: #020907;       /* Darkest: depth = 0 */
+  --surface-sidebar-hover: #0E2922;
+  --surface-sidebar-active: #0A7A6E;
+
+  --surface-page: #061512;          /* Mid-tier canvas: depth = 1 */
+  --surface-1: #091A15;
+  --surface-2: #122D25;
+
+  --surface-card: #0D221C;          /* Lightest container: depth = 2 (lifted) */
+  --surface-0: #0D221C;
 
   --c-surface: var(--surface-0);
   --c-surface-card: var(--surface-card);
   --c-bg-card: var(--surface-card);
-  --c-whatsapp-soft: rgba(37, 211, 102, 0.12);
 
-  --surface-sidebar: #04100D;
-  --surface-sidebar-hover: #0E3B36;
+  /* Semantic tokens tuned for dark backgrounds (>= 4.5:1 on #0D221C) */
+  --c-success: #10A873;
+  --c-success-soft: rgba(16, 168, 115, 0.15);
+
+  --c-info: #38BDF8;
+  --c-info-soft: rgba(56, 189, 248, 0.15);
+
+  --c-warning: #F3B04C;
+  --c-warning-soft: rgba(243, 176, 76, 0.15);
+
+  --c-danger: #F87171;
+  --c-danger-soft: rgba(248, 113, 113, 0.15);
+
+  --status-present: var(--c-success);
+  --status-present-soft: var(--c-success-soft);
+  --status-late: var(--c-warning);
+  --status-late-soft: var(--c-warning-soft);
+  --status-absent: var(--c-danger);
+  --status-absent-soft: var(--c-danger-soft);
+  --status-pending: var(--c-warning);
+  --status-pending-soft: var(--c-warning-soft);
+  --status-locked: #8EA89E;
+  --status-locked-soft: rgba(142, 168, 158, 0.15);
+
+  --focus-ring: var(--focus-ring-dark);
+  --shadow-focus: var(--focus-ring-dark);
+  --c-whatsapp-soft: rgba(37, 211, 102, 0.14);
 }

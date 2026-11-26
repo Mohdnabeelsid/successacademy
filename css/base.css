@@ -17,6 +17,7 @@ html {
 
 body {
   min-height: 100vh;
+  min-height: 100svh;
   font-family: var(--font-family);
   font-size: var(--fs-base);
   font-weight: var(--font-weight-regular);
@@ -53,6 +54,44 @@ svg {
 
 img {
   height: auto;
+}
+
+/* ==========================================================================
+   SVG ICONS
+   ========================================================================== */
+
+.icon {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  stroke: currentColor;
+}
+
+.icon-xs {
+  width: 14px;
+  height: 14px;
+}
+
+.icon-sm {
+  width: 16px;
+  height: 16px;
+}
+
+.icon-md {
+  width: 20px;
+  height: 20px;
+}
+
+.icon-lg {
+  width: 24px;
+  height: 24px;
+}
+
+.icon-xl {
+  width: 32px;
+  height: 32px;
 }
 
 a {
@@ -109,7 +148,7 @@ p {
 
 ::selection {
   color: var(--c-white);
-  background: var(--c-primary);
+  background: var(--c-primary-strong);
 }
 
 /* Scrollbar */
@@ -132,19 +171,70 @@ p {
   background: var(--c-neutral-400);
 }
 
-/* Focus */
+/* ==========================================================================
+   FOCUS ACCESSIBILITY (WCAG 2.1 AA)
+   Real, visible outline using --focus-ring on all interactive elements
+   ========================================================================== */
 
 :focus-visible {
-  outline: 2px solid var(--c-primary);
+  outline: 2px solid var(--c-primary-strong);
   outline-offset: 2px;
 }
 
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-button:focus-visible {
-  outline: none;
-  box-shadow: var(--shadow-focus);
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+.btn:focus-visible,
+.tab-btn:focus-visible,
+.pagination-btn:focus-visible,
+.sidebar-link:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--c-primary-strong);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+/* Dark theme / dark surface focus override */
+[data-theme="dark"] :focus-visible,
+[data-theme="dark"] input:focus-visible,
+[data-theme="dark"] select:focus-visible,
+[data-theme="dark"] textarea:focus-visible,
+[data-theme="dark"] button:focus-visible,
+[data-theme="dark"] a:focus-visible,
+.sidebar :focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring-dark);
+}
+
+/* Touch friendly min size */
+.touch-target {
+  min-width: var(--touch-min, 44px);
+  min-height: var(--touch-min, 44px);
+}
+
+/* Coarse pointer (touch devices): 44px min height/width for interactive elements */
+@media (pointer: coarse) {
+  .btn,
+  .btn-sm,
+  .btn-xs,
+  .btn-icon,
+  .pagination-btn,
+  .tab-btn,
+  [role="tab"],
+  .sidebar-link,
+  .sidebar-sublink,
+  .touch-target {
+    min-height: var(--touch-min, 44px);
+    min-width: var(--touch-min, 44px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 
 /* Skip link */
@@ -153,11 +243,11 @@ button:focus-visible {
   position: fixed;
   top: -100px;
   left: 16px;
-  z-index: 9999;
+  z-index: var(--z-tooltip, 700);
   padding: 10px 18px;
   border-radius: var(--r-sm);
   background: var(--c-forest);
-  color: var(--c-white) !important;
+  color: var(--c-white);
   font-size: var(--fs-sm);
   font-weight: 700;
   box-shadow: var(--shadow-lg);
@@ -283,73 +373,73 @@ button:focus-visible {
 }
 
 .text-primary {
-  color: var(--c-primary) !important;
+  color: var(--c-primary-strong);
 }
 
 .text-secondary {
-  color: var(--c-secondary) !important;
+  color: var(--c-teal);
 }
 
 .text-academic {
-  color: var(--c-academic) !important;
+  color: var(--c-teal);
 }
 
 .text-muted {
-  color: var(--c-text-muted) !important;
+  color: var(--c-text-muted);
 }
 
 .text-danger {
-  color: var(--c-danger) !important;
+  color: var(--c-danger);
 }
 
 .text-warning {
-  color: var(--c-warning) !important;
+  color: var(--c-warning);
 }
 
 .text-subtle {
-  color: var(--c-text-subtle) !important;
+  color: var(--c-text-subtle);
 }
 
 /* Font Size Utilities */
 .text-2xs {
-  font-size: var(--fs-2xs) !important;
+  font-size: var(--fs-2xs);
 }
 
 .text-xs {
-  font-size: var(--fs-xs) !important;
+  font-size: var(--fs-xs);
 }
 
 .text-sm {
-  font-size: var(--fs-sm) !important;
+  font-size: var(--fs-sm);
 }
 
 .text-base {
-  font-size: var(--fs-base) !important;
+  font-size: var(--fs-base);
 }
 
 .text-lg {
-  font-size: var(--fs-lg) !important;
+  font-size: var(--fs-lg);
 }
 
 .text-xl {
-  font-size: var(--fs-xl) !important;
+  font-size: var(--fs-xl);
 }
 
 /* Font Weight Utilities */
 .font-medium {
-  font-weight: 500 !important;
+  font-weight: 500;
 }
 
 .font-semibold {
-  font-weight: 600 !important;
+  font-weight: 600;
 }
 
 .font-bold {
-  font-weight: 700 !important;
+  font-weight: 700;
 }
 
 .font-extrabold {
-  font-weight: 800 !important;
+  font-weight: 800;
 }
 
 .w-full {
@@ -357,13 +447,7 @@ button:focus-visible {
 }
 
 .overflow-hidden {
-  overflow: hidden !important;
-}
-
-/* Touch friendly min size */
-.touch-target {
-  min-width: 44px;
-  min-height: 44px;
+  overflow: hidden;
 }
 
 /* Motion accessibility */

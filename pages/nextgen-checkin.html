@@ -3,11 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
 <title>NEXTGEN Live Session Check-In — SUCCESS ACADEMY</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/variables.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/variables.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/nextgen.css">
 </head>
@@ -224,6 +236,9 @@
           <label class="ng-label" for="class-level">Class *</label>
           <select id="class-level" name="class_level" class="ng-select" required>
             <option value="">Select Class</option>
+            <option value="5">Class 5</option>
+            <option value="6">Class 6</option>
+            <option value="7">Class 7</option>
             <option value="8">Class 8</option>
             <option value="9">Class 9</option>
             <option value="10">Class 10</option>
@@ -319,11 +334,6 @@
   </footer>
 </div>
 
-<style>
-@keyframes ngSpin {
-  to { transform: rotate(360deg); }
-}
-</style>
 
 <script type="module" src="../js/pages/nextgen-checkin.js"></script>
 </body>

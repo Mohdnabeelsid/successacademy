@@ -137,10 +137,10 @@ function render() {
       const isLeave = Number(l.durationMinutes) === 0 || (l.subject && l.subject.includes("Leave"));
 
       const typeBadge = isLeave
-        ? '<span class="badge badge-warning" style="background:#FFFBEB; color:#D97706; border:1px solid #FCD34D;">⚠️ Leave / No Study</span>'
-        : '<span class="badge badge-success">✓ Logged</span>';
+        ? '<span class="badge badge-warning" style="background:#FFFBEB; color:#D97706; border:1px solid #FCD34D;">Leave / No Study</span>'
+        : '<span class="badge badge-success">Logged</span>';
 
-      const subject = isLeave ? `⚠️ ${l.chapter || "Inability Reported"}` : l.subject;
+      const subject = isLeave ? (l.chapter || "Inability Reported") : l.subject;
       const chapterNotes = isLeave ? (l.notes || "—") : (l.chapter || "—");
       const duration = isLeave ? "—" : `${l.durationMinutes} min`;
       const timeInfo = getLogTimeRange(l);
@@ -204,7 +204,7 @@ function openViewLogModal(logId) {
   if (isLeave) {
     icon.style.background = "#FFFBEB";
     icon.style.color = "#D97706";
-    icon.innerHTML = `<span style="font-size:18px;">⚠️</span>`;
+    icon.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
     title.textContent = "Student Inability / Leave Report";
   } else {
     icon.style.background = "rgba(15,161,93,0.12)";
@@ -235,8 +235,8 @@ function openViewLogModal(logId) {
         </div>
       </div>
       ${isLeave
-        ? '<span class="badge badge-warning" style="background:#FFFBEB; color:#D97706; border:1px solid #FCD34D;">⚠️ Leave</span>'
-        : '<span class="badge badge-success">✓ Study Log</span>'}
+        ? '<span class="badge badge-warning" style="background:#FFFBEB; color:#D97706; border:1px solid #FCD34D;">Leave</span>'
+        : '<span class="badge badge-success">Study Log</span>'}
     </div>
 
     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:var(--sp-4);">
@@ -304,7 +304,7 @@ function openViewLogModal(logId) {
     <div class="flex justify-between items-center" style="padding-top:var(--sp-3); border-top:1px solid var(--c-border);">
       <button type="button" class="btn btn-ghost btn-sm" id="view-modal-close-btn">Close</button>
       <button type="button" class="btn btn-ghost btn-sm" data-modal-delete="${log.id}" style="color:var(--c-danger); border-color:rgba(239,68,68,0.3);">
-        🗑 Delete Log Entry
+        Delete Log Entry
       </button>
     </div>
   `;
@@ -521,7 +521,7 @@ function wireEvents() {
       try {
         await addStudyLog(studentId, {
           date: document.getElementById("admin-leave-date").value,
-          subject: "⚠️ Inability to Study / Leave",
+          subject: "Inability to Study / Leave",
           durationMinutes: 0,
           chapter: document.getElementById("admin-leave-reason").value,
           notes: document.getElementById("admin-leave-notes").value

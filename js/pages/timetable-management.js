@@ -171,7 +171,7 @@ function renderSubjectPicker(selectedClass) {
     chipsContainer.innerHTML = currentSelectedSubjects.map(sub => `
       <span class="badge" style="background:var(--c-primary); color:#fff; display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:12px; font-size:11px;">
         ${escapeHtml(sub)}
-        <button type="button" class="remove-sub-btn" data-sub="${escapeHtml(sub)}" style="background:none; border:none; color:#fff; cursor:pointer; font-weight:bold; padding:0; line-height:1; font-size:12px;">✕</button>
+        <button type="button" class="remove-sub-btn" data-sub="${escapeHtml(sub)}" style="background:none; border:none; color:#fff; cursor:pointer; font-weight:bold; padding:0; line-height:1; font-size:12px;" aria-label="Remove subject">×</button>
       </span>
     `).join("");
   }
@@ -203,7 +203,7 @@ function renderSubjectPicker(selectedClass) {
     const border = isSelected ? "var(--c-primary)" : "var(--c-border)";
     return `
       <button type="button" class="sub-pick-btn ${isSelected ? "selected" : ""}" data-sub="${escapeHtml(sub)}" style="padding:4px 9px; border-radius:12px; font-size:11px; font-weight:600; cursor:pointer; background:${bg}; color:${color}; border:1px solid ${border}; transition:all var(--dur-fast);">
-        ${isSelected ? "✓ " : "+ "}${escapeHtml(sub)}
+        ${isSelected ? "" : "+ "}${escapeHtml(sub)}
       </button>
     `;
   }).join("");
@@ -381,13 +381,11 @@ function renderWeekGrid(grouped) {
     } else {
       dayEntries.forEach(entry => {
         const typeClass = `card-type-${(entry.sessionType || "class").toLowerCase()}`;
-        const typeIcon = SESSION_TYPE_ICONS[entry.sessionType] || "📌";
         const timeDisplay = formatEntryTime(entry);
 
         html += `
           <div class="timetable-card ${typeClass}">
             <div class="tt-time">
-              <span>${typeIcon}</span>
               <span>${escapeHtml(timeDisplay)}</span>
             </div>
             ${entry.subjects && entry.subjects.length > 0 ? `
@@ -399,7 +397,7 @@ function renderWeekGrid(grouped) {
             <div class="tt-meta-row">
               <span class="tt-pill primary">Cls ${escapeHtml(entry.class)}</span>
               <span class="tt-pill">${escapeHtml(entry.branch)}</span>
-              ${(entry.teacherName || entry.teacher_name) ? `<span class="tt-pill" title="Faculty">👨‍🏫 ${escapeHtml(entry.teacherName || entry.teacher_name)}</span>` : ""}
+              ${(entry.teacherName || entry.teacher_name) ? `<span class="tt-pill" title="Faculty">${escapeHtml(entry.teacherName || entry.teacher_name)}</span>` : ""}
             </div>
             <div class="tt-card-actions">
               <button type="button" class="btn-icon edit-entry-btn" data-id="${entry.id}" title="Edit Entry" style="width:24px; height:24px;">
@@ -451,7 +449,6 @@ function renderTableView(entries = []) {
 
   let html = "";
   pageEntries.forEach(entry => {
-    const icon = SESSION_TYPE_ICONS[entry.sessionType] || "📌";
     const day = dayOfWeek(entry.date);
     const dateFormatted = formatLogDate(entry.date);
     const timeFormatted = formatEntryTime(entry);
@@ -467,7 +464,7 @@ function renderTableView(entries = []) {
         </td>
         <td>
           <span class="badge" style="background:var(--surface-2); font-weight:700;">
-            ${icon} ${escapeHtml(entry.sessionType)}
+            ${escapeHtml(entry.sessionType)}
           </span>
         </td>
         <td>

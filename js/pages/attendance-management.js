@@ -404,10 +404,10 @@ async function loadAttendanceReportForModal(preselectStudentId = null) {
 
     // Populate student select dropdown if single class
     if (targetSelect && !isAllClasses) {
-      let opts = `<option value="all">📢 All Students in Class ${targetClass}</option>`;
+      let opts = `<option value="all">All Students in Class ${targetClass}</option>`;
       cachedAttendanceRows.forEach((s) => {
         const isSelected = preselectStudentId && String(s.studentId) === String(preselectStudentId);
-        opts += `<option value="${escapeHtml(s.studentId)}" ${isSelected ? "selected" : ""}>👤 ${escapeHtml(s.name)} (${escapeHtml(s.admissionNumber || "No ID")})</option>`;
+        opts += `<option value="${escapeHtml(s.studentId)}" ${isSelected ? "selected" : ""}>${escapeHtml(s.name)} (${escapeHtml(s.admissionNumber || "No ID")})</option>`;
       });
       targetSelect.innerHTML = opts;
     }
@@ -656,7 +656,7 @@ async function loadSessionsForFilters() {
           No sessions recorded for ${escapeHtml(currentClass)} on ${escapeHtml(formatLogDate(currentDate))}.
         </span>
         <button class="btn btn-ghost btn-sm" id="btn-quick-create-session" style="font-size:var(--fs-xs); padding:4px 10px;">
-          ➕ Create Session Now
+          Create Session Now
         </button>
       `;
 
@@ -859,13 +859,13 @@ function renderRosterTable(roster) {
           <td>
             <div class="status-toggle-group" data-student-id="${st.studentId}">
               <button type="button" class="status-btn ${isPresent ? "selected-present" : ""}" data-status="Present" title="Mark Present">
-                ✓ Present
+                Present
               </button>
               <button type="button" class="status-btn ${isLate ? "selected-late" : ""}" data-status="Late" title="Mark Late">
-                ⏰ Late
+                Late
               </button>
               <button type="button" class="status-btn ${isAbsent ? "selected-absent" : ""}" data-status="Absent" title="Mark Absent">
-                ✕ Absent
+                Absent
               </button>
             </div>
           </td>
@@ -1037,7 +1037,7 @@ function setSaveButtonState(enabled, dirty) {
     if (dirty) {
       indicator.innerHTML = `<span class="unsaved-dot"></span><span style="color:#B7791F;">Unsaved changes</span>`;
     } else {
-      indicator.innerHTML = `<span style="color:var(--c-success);">✓ All saved</span>`;
+      indicator.innerHTML = `<span style="color:var(--c-success);">All saved</span>`;
     }
   }
 }
@@ -1086,7 +1086,7 @@ async function handleSaveAttendance() {
     toast.error(`Failed to save attendance: ${err.message}`);
     setSaveButtonState(true, true);
   } finally {
-    saveBtn.innerHTML = `💾 Save Attendance`;
+    saveBtn.innerHTML = `Save Attendance`;
   }
 }
 

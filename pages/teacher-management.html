@@ -3,11 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
 <title>Teacher Management & Class Diary — SUCCESS Learning Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/variables.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/variables.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/dashboard.css">
@@ -50,11 +62,11 @@
       <!-- Top Level Tabs: Directory vs Diary Logs -->
       <div class="nav-tabs-wrapper">
         <button type="button" class="nav-tab-btn active" id="tab-btn-teachers">
-          👩‍🏫 Teachers Directory
+          Teachers Directory
           <span class="badge" id="teachers-count-badge" style="background:var(--c-primary); color:#fff; font-size:11px; padding:1px 6px; border-radius:10px;">0</span>
         </button>
         <button type="button" class="nav-tab-btn" id="tab-btn-logs">
-          📖 Class Diary / Teaching Logs
+          Class Diary / Teaching Logs
           <span class="badge" id="logs-count-badge" style="background:var(--surface-2); font-size:11px; padding:1px 6px; border-radius:10px;">0</span>
         </button>
       </div>
@@ -220,7 +232,7 @@
   <div class="modal" style="max-width:580px;">
     <div class="modal-header">
       <h3 id="teacher-modal-title">Add Teacher</h3>
-      <button class="btn-icon" id="close-teacher-modal" type="button" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-teacher-modal" type="button" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <form id="teacher-form">
       <input type="hidden" id="t-id">
@@ -280,7 +292,7 @@
         <label for="t-password" id="t-password-label" style="font-weight:700;">Faculty Portal Password</label>
         <div style="display:flex; gap:8px;">
           <input type="text" id="t-password" placeholder="Leave blank to auto-generate (8 chars)" style="font-family:var(--font-mono, monospace);">
-          <button type="button" class="btn btn-ghost btn-sm" id="generate-teacher-pass-btn" title="Generate random password" style="white-space:nowrap;">🎲 Generate</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="generate-teacher-pass-btn" title="Generate random password" style="white-space:nowrap;">Generate</button>
         </div>
         <small style="color:var(--c-text-muted); font-size:11px;" id="t-password-hint">
           Faculty sign in at <span style="font-family:monospace; font-weight:600;">pages/teacher-login.html</span> using their Email or Phone number and this password.
@@ -302,7 +314,7 @@
   <div class="modal" style="max-width:620px;">
     <div class="modal-header">
       <h3 id="log-modal-title">Record Class Log</h3>
-      <button class="btn-icon" id="close-log-modal" type="button" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-log-modal" type="button" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <form id="log-form">
       <input type="hidden" id="log-id">
@@ -399,7 +411,7 @@
   <div class="modal" style="max-width:850px; width:92%; max-height:90vh; overflow-y:auto;">
     <div class="modal-header">
       <h3 id="tpm-title">Teacher Profile</h3>
-      <button class="btn-icon" id="close-tpm-modal" type="button" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-tpm-modal" type="button" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
 
     <div class="modal-body" style="padding-top:0;">
@@ -481,7 +493,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-header">
       <h3 id="tcm-title">Faculty Login Credentials</h3>
-      <button class="btn-icon" id="close-teacher-creds-modal" type="button" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-teacher-creds-modal" type="button" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div class="modal-body" style="padding-top:0;">
       <p style="font-size:var(--fs-sm); color:var(--c-text-muted); margin-bottom:var(--sp-4);">
@@ -508,14 +520,14 @@
 
       <div style="display:flex; flex-direction:column; gap:8px;">
         <button type="button" class="btn btn-primary btn-block" id="tcm-copy-all-btn">
-          📋 Copy Full Credentials
+          Copy Full Credentials
         </button>
         <button type="button" class="btn btn-ghost btn-block" id="tcm-whatsapp-btn" style="color:#059669; border-color:rgba(16,185,129,0.3); font-weight:600;">
-          💬 Send Credentials to WhatsApp
+          Send Credentials to WhatsApp
         </button>
         <div class="flex justify-end" style="margin-top:6px;">
           <button type="button" class="btn btn-ghost btn-sm" id="tcm-reset-new-btn" style="color:var(--c-danger);">
-            🔄 Reset & Generate New Password
+            Reset & Generate New Password
           </button>
         </div>
       </div>

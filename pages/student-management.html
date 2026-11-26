@@ -3,34 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
 <title>Student Management — SUCCESS Learning Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/variables.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/variables.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/dashboard.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<style>
-  .bulk-table input, .bulk-table select {
-    padding: 8px 12px;
-    border: 1.5px solid var(--c-border);
-    border-radius: var(--r-md);
-    font-size: var(--fs-xs);
-    width: 100%;
-    background: var(--surface-0);
-  }
-  .bulk-table input:focus, .bulk-table select:focus {
-    outline: none;
-    border-color: var(--c-primary);
-  }
-  .bulk-table input[readonly] {
-    background: var(--surface-1);
-    color: var(--c-text-muted);
-    cursor: not-allowed;
-  }
-</style>
+
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -96,7 +90,7 @@
   <div class="modal">
     <div class="modal-header">
       <h3 id="modal-title">Add Student</h3>
-      <button class="btn-icon" id="close-student-modal" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-student-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <form id="student-form">
       <input type="hidden" id="student-id">
@@ -128,7 +122,7 @@
 <!-- Generated credentials modal -->
 <div class="modal-overlay" id="creds-modal" role="dialog" aria-modal="true">
   <div class="modal">
-    <div class="modal-header"><h3>Login Credentials</h3><button class="btn-icon" id="close-creds-modal" aria-label="Close modal">✕</button></div>
+    <div class="modal-header"><h3>Login Credentials</h3><button class="btn-icon" id="close-creds-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <p style="font-size:var(--fs-sm);color:var(--c-text-muted);margin-bottom:var(--sp-4);">Share these with the student/parent. This password is shown only once.</p>
     <div class="card" style="background:var(--surface-1);">
       <div style="font-size:var(--fs-xs);color:var(--c-text-muted);text-transform:uppercase;">Admission Number</div>
@@ -144,7 +138,7 @@
   <div class="modal" style="max-width:900px; width:92%; max-height:92vh; overflow-y:auto;">
     <div class="modal-header">
       <h3 id="profile-modal-title">Student Profile</h3>
-      <button class="btn-icon" id="close-profile-modal" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-profile-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     
     <div class="modal-body" style="padding-top:0;">
@@ -159,21 +153,21 @@
       
       <!-- Tabs for All Modules: Overview, Attendance, Fees, Exams, Study Logs, Bulk Add -->
       <div class="tabs" style="margin-bottom:var(--sp-4); flex-wrap:wrap; gap:4px;">
-        <button class="tab-btn active" id="tab-pm-overview">📊 Overview</button>
+        <button class="tab-btn active" id="tab-pm-overview">Overview</button>
         <button class="tab-btn" id="tab-pm-attendance">
-          📅 Attendance
-          <span class="badge" id="pm-tab-att-badge" style="margin-left:4px; font-size:10px; padding:1px 6px; background:var(--c-primary); color:#fff; border-radius:10px;">—</span>
+          Attendance
+          <span class="badge badge--primary" id="pm-tab-att-badge" style="margin-left:4px; font-size:10px; padding:1px 6px; border-radius:10px;">—</span>
         </button>
         <button class="tab-btn" id="tab-pm-fees">
-          💰 Fees
-          <span class="badge" id="pm-tab-fee-badge" style="margin-left:4px; font-size:10px; padding:1px 6px; background:var(--c-primary); color:#fff; border-radius:10px;">—</span>
+          Fees
+          <span class="badge badge--primary" id="pm-tab-fee-badge" style="margin-left:4px; font-size:10px; padding:1px 6px; border-radius:10px;">—</span>
         </button>
         <button class="tab-btn" id="tab-pm-exams">
-          📝 Exams & Marks
-          <span class="badge" id="pm-tab-exam-badge" style="margin-left:4px; font-size:10px; padding:1px 6px; background:var(--c-primary); color:#fff; border-radius:10px;">0</span>
+          Exams & Marks
+          <span class="badge badge--primary" id="pm-tab-exam-badge" style="margin-left:4px; font-size:10px; padding:1px 6px; border-radius:10px;">0</span>
         </button>
-        <button class="tab-btn" id="tab-pm-logs">⏱️ Study Logs</button>
-        <button class="tab-btn" id="tab-pm-bulk-add">➕ Bulk Add Logs</button>
+        <button class="tab-btn" id="tab-pm-logs">Study Logs</button>
+        <button class="tab-btn" id="tab-pm-bulk-add">Bulk Add Logs</button>
       </div>
       
       <!-- Content Areas -->
@@ -181,8 +175,8 @@
       <!-- 1. OVERVIEW CONTENT (All Modules Snapshot) -->
       <div id="pm-content-overview" class="tab-content active">
         <!-- Student Details Card -->
-        <div class="card" style="margin-bottom:var(--sp-4); background:var(--surface-1); padding:14px 18px;">
-          <h4 style="margin:0 0 10px; font-size:var(--fs-sm); font-weight:700; color:var(--c-text);">👤 Student Information</h4>
+        <div class="card card--flat" style="margin-bottom:var(--sp-4); padding:14px 18px;">
+          <h4 style="margin:0 0 10px; font-size:var(--fs-sm); font-weight:700; color:var(--c-text);">Student Information</h4>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; font-size:var(--fs-xs);">
             <div><strong>Admission No:</strong> <span id="pm-info-admission">—</span></div>
             <div><strong>Class:</strong> <span id="pm-info-class">—</span></div>
@@ -192,7 +186,7 @@
             <div><strong>Login ID / Email:</strong> <span id="pm-info-email">—</span></div>
             <div><strong>Account Status:</strong> <span id="pm-info-status">—</span></div>
           </div>
-          <div style="margin-top:10px; pt-2; border-top:1px dashed var(--c-border); font-size:var(--fs-xs);">
+          <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--c-border); font-size:var(--fs-xs);">
             <strong>Enrolled Subjects:</strong>
             <div id="pm-info-subjects" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
               <span class="badge">Loading subjects...</span>
@@ -203,61 +197,61 @@
         <!-- 4 Core Modules 360 Snapshot Grid -->
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:var(--sp-4);">
           <!-- Attendance Snapshot Card -->
-          <div class="card card-stat" style="background:var(--surface-0); border:1px solid var(--c-border); padding:14px;">
+          <div class="card card-stat card--flat" style="padding:14px;">
             <div class="flex items-center justify-between" style="margin-bottom:6px;">
-              <span style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted);">📅 ATTENDANCE</span>
-              <span id="pm-snap-att-rate" class="badge badge-success" style="font-weight:700;">—</span>
+              <span style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted);">ATTENDANCE</span>
+              <span id="pm-snap-att-rate" class="badge badge--success" style="font-weight:700;">—</span>
             </div>
-            <div class="stat-value" id="pm-snap-att-attended" style="font-size:1.4rem; color:var(--c-primary);">0 / 0</div>
+            <div class="stat-value" id="pm-snap-att-attended" style="font-size:1.4rem; color:var(--c-primary-strong);">0 / 0</div>
             <div id="pm-snap-att-details" style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">
               Present: 0 · Late: 0 · Absent: 0
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-att-btn" style="margin-top:8px; font-size:11px; padding:3px 8px; width:100%; justify-content:center; color:var(--c-primary); border:1px solid var(--c-border);">
+            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-att-btn" style="margin-top:8px; font-size:11px; padding:3px 8px; width:100%; justify-content:center; color:var(--c-primary-strong); border:1px solid var(--c-border);">
               View Attendance Records →
             </button>
           </div>
 
           <!-- Fees Snapshot Card -->
-          <div class="card card-stat" style="background:var(--surface-0); border:1px solid var(--c-border); padding:14px;">
+          <div class="card card-stat card--flat" style="padding:14px;">
             <div class="flex items-center justify-between" style="margin-bottom:6px;">
-              <span style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted);">💰 FEES & DUES</span>
+              <span style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted);">FEES & DUES</span>
               <span id="pm-snap-fee-status-badge" class="badge">—</span>
             </div>
             <div class="stat-value" id="pm-snap-fee-month" style="font-size:1.4rem;">—</div>
             <div id="pm-snap-fee-details" style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">
               Admission: — · Total: ₹0
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-fee-btn" style="margin-top:8px; font-size:11px; padding:3px 8px; width:100%; justify-content:center; color:var(--c-primary); border:1px solid var(--c-border);">
+            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-fee-btn" style="margin-top:8px; font-size:11px; padding:3px 8px; width:100%; justify-content:center; color:var(--c-primary-strong); border:1px solid var(--c-border);">
               View Fee Payment History →
             </button>
           </div>
 
           <!-- Exams Snapshot Card -->
-          <div class="card card-stat" style="background:var(--surface-0); border:1px solid var(--c-border); padding:14px;">
+          <div class="card card-stat card--flat" style="padding:14px;">
             <div class="flex items-center justify-between" style="margin-bottom:6px;">
-              <span style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted);">📝 ACADEMIC EXAMS</span>
-              <span id="pm-snap-exam-avg" class="badge badge-primary" style="font-weight:700;">—</span>
+              <span style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted);">ACADEMIC EXAMS</span>
+              <span id="pm-snap-exam-avg" class="badge badge--info" style="font-weight:700;">—</span>
             </div>
             <div class="stat-value" id="pm-snap-exam-count" style="font-size:1.4rem; color:var(--c-academic);">0 Exams</div>
             <div id="pm-snap-exam-details" style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">
               Passed: 0 / 0 · Highest: —
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-exam-tab-btn" style="margin-top:8px; font-size:11px; padding:3px 8px; width:100%; justify-content:center; color:var(--c-primary); border:1px solid var(--c-border);">
+            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-exam-tab-btn" style="margin-top:8px; font-size:11px; padding:3px 8px; width:100%; justify-content:center; color:var(--c-primary-strong); border:1px solid var(--c-border);">
               View Full Scorecard →
             </button>
           </div>
 
           <!-- Study Logs Snapshot Card -->
-          <div class="card card-stat" style="background:var(--surface-0); border:1px solid var(--c-border); padding:14px;">
+          <div class="card card-stat card--flat" style="padding:14px;">
             <div class="flex items-center justify-between" style="margin-bottom:6px;">
-              <span style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted);">⏱️ STUDY LOGS</span>
-              <span id="pm-snap-streak" class="badge" style="background:#FFFBEB; color:#D97706; border:1px solid #FCD34D;">🔥 0 days</span>
+              <span style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted);">STUDY LOGS</span>
+              <span id="pm-snap-streak" class="badge badge--streak">0 days streak</span>
             </div>
             <div class="stat-value" id="pm-snap-total-hours" style="font-size:1.4rem;">0 hrs</div>
             <div id="pm-snap-log-details" style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">
               This week: 0 hrs · This month: 0 hrs
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-logs-btn" style="margin-top:8px; font-size:11px; padding:3px 8px; width:100%; justify-content:center; color:var(--c-primary); border:1px solid var(--c-border);">
+            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-logs-btn" style="margin-top:8px; font-size:11px; padding:3px 8px; width:100%; justify-content:center; color:var(--c-primary-strong); border:1px solid var(--c-border);">
               View Study Log Entries →
             </button>
           </div>
@@ -266,8 +260,8 @@
         <!-- Recent Exam Scores Preview (shown in Overview) -->
         <div style="margin-bottom:var(--sp-4);">
           <div class="flex items-center justify-between" style="margin-bottom:8px;">
-            <h4 style="margin:0; font-size:var(--fs-sm); font-weight:700; color:var(--c-text);">📝 Recent Exam Scores</h4>
-            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-exam-tab-btn2" style="font-size:11px; padding:3px 8px; color:var(--c-primary); border:1px solid var(--c-border);">
+            <h4 style="margin:0; font-size:var(--fs-sm); font-weight:700; color:var(--c-text);">Recent Exam Scores</h4>
+            <button type="button" class="btn btn-ghost btn-sm" id="pm-jump-exam-tab-btn2" style="font-size:11px; padding:3px 8px; color:var(--c-primary-strong); border:1px solid var(--c-border);">
               See All Exams →
             </button>
           </div>
@@ -357,13 +351,18 @@
             <div id="pm-fee-stat-month-sub" style="font-size:11px; color:var(--c-text-muted);">Due by 5th</div>
           </div>
           <div class="card card-stat" style="background:var(--surface-1); padding:10px 14px;">
-            <div class="stat-label">Class Monthly Rate</div>
-            <div class="stat-value" id="pm-fee-stat-rate" style="font-size:1.35rem; color:var(--c-primary);">₹0</div>
-            <div id="pm-fee-stat-rate-sub" style="font-size:11px; color:var(--c-text-muted);">Based on class</div>
+            <div class="stat-label">Total Arrears / Dues</div>
+            <div class="stat-value" id="pm-fee-stat-arrears" style="font-size:1.15rem; margin:4px 0; color:var(--c-danger);">₹0</div>
+            <div id="pm-fee-stat-arrears-sub" style="font-size:11px; color:var(--c-text-muted);">All unpaid charges</div>
+          </div>
+          <div class="card card-stat" style="background:var(--surface-1); padding:10px 14px;">
+            <div class="stat-label">Advance Credit</div>
+            <div class="stat-value" id="pm-fee-stat-credit" style="font-size:1.15rem; margin:4px 0; color:var(--c-primary);">₹0</div>
+            <div id="pm-fee-stat-credit-sub" style="font-size:11px; color:var(--c-text-muted);">Unallocated advance</div>
           </div>
           <div class="card card-stat" style="background:var(--surface-1); padding:10px 14px;">
             <div class="stat-label">Total Fees Paid</div>
-            <div class="stat-value" id="pm-fee-stat-total" style="font-size:1.35rem; color:#059669;">₹0</div>
+            <div class="stat-value" id="pm-fee-stat-total" style="font-size:1.15rem; margin:4px 0; color:#059669;">₹0</div>
             <div id="pm-fee-stat-total-count" style="font-size:11px; color:var(--c-text-muted);">0 receipts</div>
           </div>
         </div>
@@ -373,16 +372,17 @@
           <table style="width:100%;">
             <thead style="position:sticky; top:0; background:var(--surface-1); z-index:1;">
               <tr>
-                <th style="width:16%;">Date</th>
-                <th style="width:20%;">Fee Type</th>
-                <th style="width:20%;">Period</th>
-                <th style="width:14%;">Amount</th>
-                <th style="width:14%;">Method</th>
-                <th style="width:16%;">Remarks</th>
+                <th style="width:14%;">Date</th>
+                <th style="width:18%;">Receipt No</th>
+                <th style="width:16%;">Fee Type</th>
+                <th style="width:18%;">Period / Charges</th>
+                <th style="width:12%;">Amount</th>
+                <th style="width:10%;">Method</th>
+                <th style="width:12%;">Status</th>
               </tr>
             </thead>
             <tbody id="pm-fees-table-body">
-              <tr><td colspan="6"><div class="empty-state">Loading fee records...</div></td></tr>
+              <tr><td colspan="7"><div class="empty-state">Loading fee records...</div></td></tr>
             </tbody>
           </table>
         </div>
@@ -408,7 +408,7 @@
           </div>
           <div class="card card-stat" style="background:var(--surface-1); padding:10px 14px;">
             <div class="stat-label">Current Streak</div>
-            <div class="stat-value" id="pm-log-streak" style="font-size:1.35rem; color:#d97706;">🔥 0 days</div>
+            <div class="stat-value" id="pm-log-streak" style="font-size:1.35rem; color:var(--c-warning);">0 days</div>
           </div>
           <div class="card card-stat" style="background:var(--surface-1); padding:10px 14px;">
             <div class="stat-label">Weekly Hours</div>
@@ -577,7 +577,7 @@
   <div class="modal" style="max-width:750px; width:90%;">
     <div class="modal-header">
       <h3>Import Summary Report</h3>
-      <button class="btn-icon" id="close-import-results-modal" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-import-results-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     
     <div class="modal-body" style="padding-top:0;">

@@ -3,11 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
 <title>Study Log Management — SUCCESS Learning Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/variables.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/variables.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/dashboard.css">
@@ -30,7 +42,7 @@
       </div>
       <div class="topbar-actions flex gap-2">
         <button class="btn btn-ghost btn-sm" id="admin-open-leave-btn" style="color:var(--c-warning); border:1px solid var(--c-border);">
-          ⚠️ Report Student Inability to Study
+          Report Student Inability to Study
         </button>
         <button class="btn btn-primary btn-sm" id="add-log-btn">+ Add Log Entry</button>
       </div>
@@ -72,7 +84,7 @@
         </div>
         <h3 id="view-modal-title" style="margin:0; font-size:var(--fs-md);">Student Log Details</h3>
       </div>
-      <button class="btn-icon" id="close-view-log-modal" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-view-log-modal" aria-label="Close modal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
     <div id="view-modal-content">
       <!-- Populated dynamically -->
@@ -86,7 +98,7 @@
   <div class="modal">
     <div class="modal-header">
       <h3>Add Study Log</h3>
-      <button class="btn-icon" id="close-admin-log-modal" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-admin-log-modal" aria-label="Close modal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
     <form id="admin-log-form">
       <div class="field">
@@ -141,10 +153,10 @@
   <div class="modal">
     <div class="modal-header">
       <div class="flex items-center gap-2">
-        <div style="background:#FFFBEB; color:#D97706; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold;">⚠️</div>
+        <div style="background:#FFFBEB; color:#D97706; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
         <h3 style="margin:0;">Report Student Inability to Study</h3>
       </div>
-      <button class="btn-icon" id="close-admin-leave-modal" aria-label="Close modal">✕</button>
+      <button class="btn-icon" id="close-admin-leave-modal" aria-label="Close modal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
     <form id="admin-leave-form">
       <div class="field">

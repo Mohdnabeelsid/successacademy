@@ -3,11 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Student Login — SUCCESS Learning Log</title>
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
+<title>Student Sign In — SUCCESS ACADEMY</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/variables.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/variables.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/auth.css">
@@ -18,9 +30,9 @@
 <div class="auth-shell">
   <div class="auth-side">
     <div class="auth-side-content">
-      <div class="nav-brand" style="color:#fff;"><img src="../assets/logo.png" alt="Success Academy Logo" class="auth-logo-img" /> Success Learning Log</div>
+      <div class="nav-brand" style="color:#fff;"><img src="../assets/logo.png" alt="SUCCESS ACADEMY Logo" class="auth-logo-img" /> SUCCESS ACADEMY</div>
       <div class="quote">"Not just better marks. Better confidence, discipline, and direction." Log today's effort — build tomorrow's habit.</div>
-      <div class="quote-by">Success Academy — Student Portal</div>
+      <div class="quote-by">SUCCESS ACADEMY · Student Portal</div>
     </div>
     <a href="../index.html" style="color:rgba(255,255,255,0.6);font-size:var(--fs-xs);">← Back to home</a>
   </div>
@@ -31,7 +43,7 @@
       <h1>Student Sign In</h1>
       <p class="sub">Log your study hours and track your streak.</p>
 
-      <div class="auth-error" id="auth-error"></div>
+      <div class="auth-error" id="auth-error" role="alert" aria-live="assertive"></div>
 
       <form id="student-login-form">
         <div class="field">
@@ -42,7 +54,7 @@
           <label for="password">Password</label>
           <div class="password-input-wrapper">
             <input type="password" id="password" required autocomplete="current-password" placeholder="••••••••">
-            <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password">
+            <button type="button" class="password-toggle-btn" aria-label="Show password" title="Show password" aria-pressed="false">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>

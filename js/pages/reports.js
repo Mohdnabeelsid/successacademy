@@ -219,7 +219,7 @@ function renderAttendanceView() {
         const waLink = generateWhatsAppAttendanceLink(r);
         if (waLink) {
           actionHtml = `<a href="${escapeHtml(waLink)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="color:var(--c-success, #16a34a); padding:3px 8px; font-size:var(--fs-xs); display:inline-flex; align-items:center; gap:4px;" title="Send WhatsApp alert to parent">
-            💬 Alert
+            Alert
           </a>`;
         } else {
           actionHtml = `<span class="badge badge-neutral" style="font-size:var(--fs-2xs);">No Phone</span>`;

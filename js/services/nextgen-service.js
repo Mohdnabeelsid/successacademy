@@ -28,7 +28,7 @@ export const NEXTGEN_STATUS = {
   FINISHED: "finished"
 };
 
-export const ALLOWED_CLASSES = [8, 9, 10, 11, 12];
+export const ALLOWED_CLASSES = [5, 6, 7, 8, 9, 10, 11, 12];
 
 /**
  * Normalizes a NEXTGEN session object so both camelCase and snake_case properties
@@ -386,22 +386,32 @@ export async function lookupStudentByAdmission(admissionNo) {
     if (rpcErr) {
       console.warn("RPC lookup_student_for_nextgen warning:", rpcErr);
     } else if (rpcRes) {
-      if (rpcRes.found && rpcRes.name) {
+      let resObj = rpcRes;
+      if (typeof resObj === "string") {
+        try {
+          resObj = JSON.parse(resObj);
+        } catch (_e) {}
+      }
+      if (Array.isArray(resObj)) {
+        resObj = resObj[0];
+      }
+
+      if (resObj && resObj.found && resObj.name) {
         return {
           found: true,
           student: {
-            id: rpcRes.id,
-            name: rpcRes.name,
-            class: rpcRes.class,
-            branch: rpcRes.branch,
-            phone: rpcRes.phone || "",
-            admissionNumber: rpcRes.admission_number || clean,
+            id: resObj.id,
+            name: resObj.name,
+            class: resObj.class,
+            branch: resObj.branch,
+            phone: resObj.phone || "",
+            admissionNumber: resObj.admission_number || clean,
             isSuccessStudent: true
           }
         };
       }
-      if (rpcRes.found === false) {
-        return { found: false, message: rpcRes.message || `Student with admission number "${clean}" not found.` };
+      if (resObj && resObj.found === false) {
+        return { found: false, message: resObj.message || `Student with admission number "${clean}" not found.` };
       }
     }
   } catch (rpcEx) {
@@ -486,21 +496,27 @@ export async function submitCheckIn(formData) {
       p_class_level: clsNum,
       p_school_name: cleanSchool,
       p_phone: normPhone,
-      p_admission_number: cleanAdm
+      p_admission_number: cleanAdm || null
     });
 
-    if (!rpcErr && rpcRes && (rpcRes.success || rpcRes.meet_url)) {
+    let resObj = rpcRes;
+    if (typeof resObj === "string") {
+      try { resObj = JSON.parse(resObj); } catch (_e) {}
+    }
+    if (Array.isArray(resObj)) resObj = resObj[0];
+
+    if (!rpcErr && resObj && (resObj.success || resObj.meet_url)) {
       return {
         success: true,
-        meetUrl: rpcRes.meet_url,
-        sessionTitle: rpcRes.session_title,
-        attendeeId: rpcRes.attendee_id,
-        isDuplicate: Boolean(rpcRes.is_duplicate)
+        meetUrl: resObj.meet_url,
+        sessionTitle: resObj.session_title,
+        attendeeId: resObj.attendee_id,
+        isDuplicate: Boolean(resObj.is_duplicate)
       };
     }
 
     // If 5-arg RPC does not exist yet in Postgres, try legacy 4-arg RPC
-    if (rpcErr && (rpcErr.message?.includes("function") || rpcErr.message?.includes("schema cache") || rpcErr.code === "PGRST202")) {
+    if (rpcErr && (rpcErr.message?.includes("function") || rpcErr.message?.includes("schema cache") || rpcErr.code === "PGRST202" || rpcErr.code === "PGRST203")) {
       const { data: legRes, error: legErr } = await supabase.rpc("check_in_nextgen_attendee", {
         p_student_name: cleanName,
         p_class_level: clsNum,
@@ -524,11 +540,14 @@ export async function submitCheckIn(formData) {
       if (rpcErr.message.includes("no live NEXTGEN session")) {
         throw new Error("There is currently no live NEXTGEN session. Check-in is closed.");
       }
-      throw new Error(rpcErr.message);
+      if (rpcErr.code === "P0001" || (!rpcErr.message.includes("function") && !rpcErr.message.includes("PGRST202") && !rpcErr.message.includes("PGRST203"))) {
+        throw new Error(rpcErr.message);
+      }
+      console.warn("RPC check_in_nextgen_attendee warning, attempting fallback:", rpcErr);
     }
   } catch (err) {
     // If RPC doesn't exist yet on backend, execute client-side transaction fallback
-    if (err.message && !err.message.includes("function") && !err.message.includes("not found") && !err.message.includes("schema cache")) {
+    if (err.message && !err.message.includes("function") && !err.message.includes("not found") && !err.message.includes("schema cache") && !err.message.includes("PGRST202") && !err.message.includes("PGRST203")) {
       throw err;
     }
   }
@@ -613,6 +632,9 @@ export async function submitCheckIn(formData) {
         isDuplicate: true,
         message: "Welcome back! Your attendance was already recorded."
       };
+    }
+    if (insErr.code === "42501" || insErr.message?.includes("row-level security")) {
+      throw new Error("Attendance check-in blocked by database security policy. Please ensure Migration 011 RLS policies are applied in Supabase SQL Editor.");
     }
     throw new Error(insErr.message || "Failed to record check-in.");
   }

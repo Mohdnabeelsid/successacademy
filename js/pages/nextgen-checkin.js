@@ -236,7 +236,7 @@ function showAdmissionFeedback(msg, isSuccess = true) {
     admissionFeedback.style.background = "var(--c-success-soft)";
     admissionFeedback.style.color = "var(--c-success)";
     admissionFeedback.style.border = "1px solid rgba(15,161,93,0.3)";
-    admissionFeedback.innerHTML = `<strong>✓ Identified:</strong> ${msg}`;
+    admissionFeedback.innerHTML = `<strong>Identified:</strong> ${msg}`;
   } else {
     admissionFeedback.style.background = "rgba(183,121,31,0.12)";
     admissionFeedback.style.color = "var(--c-warning)";
@@ -273,19 +273,26 @@ async function handleAdmissionLookup() {
         studentNameInput.value = s.name;
       }
 
-      // Auto-fill class level
+      // Auto-fill class level (classes 5 to 12)
       if (classLevelSelect && s.class) {
         const rawCls = String(s.class || "");
-        const matched = rawCls.match(/\b(8|9|10|11|12)\b/);
+        const matched = rawCls.match(/\b([5-9]|1[0-2])\b/);
         if (matched) {
           classLevelSelect.value = matched[1];
         }
       }
 
       // Auto-fill school name with campus identity
+      let branchLabel = "Alappuzha";
+      if (s.branch === "MAN" || String(s.branch).toLowerCase().includes("man")) {
+        branchLabel = "Mannancherry";
+      } else if (s.branch === "ALP" || String(s.branch).toLowerCase().includes("alp")) {
+        branchLabel = "Alappuzha";
+      } else if (s.branch) {
+        branchLabel = s.branch;
+      }
       if (schoolNameInput) {
-        const branchLabel = s.branch ? `${s.branch} Campus` : "Alappuzha";
-        schoolNameInput.value = `SUCCESS ACADEMY (${branchLabel})`;
+        schoolNameInput.value = `SUCCESS ACADEMY (${branchLabel} Campus)`;
       }
 
       // Auto-fill phone if available
@@ -304,7 +311,7 @@ async function handleAdmissionLookup() {
         }
       }
 
-      showAdmissionFeedback(`${s.name} · Class ${s.class} (${s.branch || "SUCCESS ACADEMY"})`, true);
+      showAdmissionFeedback(`${s.name} (${s.admissionNumber || admNo}) · Class ${s.class} · ${branchLabel} Campus`, true);
 
       // Smooth focus transition to mobile number or submit
       if (!phoneNumberInput?.value) {
@@ -347,9 +354,9 @@ async function handleSubmit(e) {
     return;
   }
 
-  // Validate Class
-  if (!classVal || ![8, 9, 10, 11, 12].includes(classVal)) {
-    showError("Please select your valid class (8, 9, 10, 11, or 12).");
+  // Validate Class (classes 5 to 12)
+  if (!classVal || ![5, 6, 7, 8, 9, 10, 11, 12].includes(classVal)) {
+    showError("Please select your valid class (5, 6, 7, 8, 9, 10, 11, or 12).");
     classLevelSelect?.focus();
     return;
   }

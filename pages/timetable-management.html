@@ -3,11 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
 <title>Timetable Management — SUCCESS Learning Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/variables.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/variables.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/dashboard.css">
@@ -102,10 +114,10 @@
 
           <div class="view-toggle-btns">
             <button type="button" class="view-toggle-btn active" id="toggle-view-grid" title="Week Grid View">
-              📅 Grid View
+              Grid View
             </button>
             <button type="button" class="view-toggle-btn" id="toggle-view-table" title="Table List View">
-              ☰ Table View
+              Table View
             </button>
           </div>
         </div>
@@ -154,7 +166,7 @@
   <div class="modal" style="max-width:540px;">
     <div class="modal-header">
       <h3 id="modal-entry-title">Add Timetable Entry</h3>
-      <button type="button" class="btn-icon" id="close-entry-modal-btn" aria-label="Close modal">✕</button>
+      <button type="button" class="btn-icon" id="close-entry-modal-btn" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <form id="timetable-entry-form">
       <input type="hidden" id="entry-id">
@@ -167,10 +179,10 @@
         <div class="field">
           <label for="entry-session-type">Session Type <span style="color:var(--c-danger);">*</span></label>
           <select id="entry-session-type" required>
-            <option value="Class">📚 Class (Regular)</option>
-            <option value="Exam">📝 Exam / Assessment</option>
-            <option value="Event">🎯 Event / Activity</option>
-            <option value="Other">📌 Other</option>
+            <option value="Class">Class (Regular)</option>
+            <option value="Exam">Exam / Assessment</option>
+            <option value="Event">Event / Activity</option>
+            <option value="Other">Other</option>
           </select>
         </div>
       </div>

@@ -187,7 +187,7 @@ function renderTeachersTable(teachers) {
           <td style="text-align:right;">
             <div class="flex items-center justify-end gap-1">
               <button type="button" class="btn btn-ghost btn-sm" data-creds-teacher="${t.id}" title="Login Credentials & Password" style="padding:0; width:30px; height:30px; min-width:30px; display:inline-flex; align-items:center; justify-content:center; color:var(--c-academic); font-size:13px;">
-                🔑
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
               </button>
               <button type="button" class="btn btn-ghost btn-sm" data-view-teacher="${t.id}" title="View Teaching Profile & History" style="padding:0; width:30px; height:30px; min-width:30px; display:inline-flex; align-items:center; justify-content:center;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -196,7 +196,7 @@ function renderTeachersTable(teachers) {
               <button type="button" class="btn btn-ghost btn-sm" data-toggle-teacher="${t.id}" data-status="${t.status}" title="Toggle Active Status">
                 ${t.status === TEACHER_STATUS.ACTIVE ? "Disable" : "Enable"}
               </button>
-              <button type="button" class="btn btn-ghost btn-sm" data-delete-teacher="${t.id}" style="color:var(--c-danger);" title="Delete Teacher">✕</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-delete-teacher="${t.id}" style="color:var(--c-danger);" title="Delete Teacher">Delete</button>
             </div>
           </td>
         </tr>
@@ -326,7 +326,7 @@ function renderClassLogsTable(logs) {
           <td style="text-align:right;">
             <div class="flex items-center justify-end gap-1">
               <button type="button" class="btn btn-ghost btn-sm" data-edit-log="${l.id}" title="Edit Log">Edit</button>
-              <button type="button" class="btn btn-ghost btn-sm" data-delete-log="${l.id}" style="color:var(--c-danger);" title="Delete Log">✕</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-delete-log="${l.id}" style="color:var(--c-danger);" title="Delete Log">Delete</button>
             </div>
           </td>
         </tr>

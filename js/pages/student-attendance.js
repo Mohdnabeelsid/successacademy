@@ -122,15 +122,15 @@ function computeOverallStats(records, totalSessionsHeld = 0) {
     pctEl.textContent = `${percentage}%`;
     const unmarkedNote = unmarked > 0 ? ` (${unmarked} unmarked)` : "";
     if (percentage >= 85) {
-      pctSubEl.textContent = `✓ ${attended}/${total} sessions (Excellent)${unmarkedNote}`;
+      pctSubEl.textContent = `${attended}/${total} sessions (Excellent)${unmarkedNote}`;
       pctSubEl.style.color = "var(--c-success)";
       pctEl.style.color = "var(--c-success)";
     } else if (percentage >= 75) {
-      pctSubEl.textContent = `⚠️ ${attended}/${total} sessions (Satisfactory)${unmarkedNote}`;
+      pctSubEl.textContent = `${attended}/${total} sessions (Satisfactory)${unmarkedNote}`;
       pctSubEl.style.color = "var(--c-warning)";
       pctEl.style.color = "var(--c-warning)";
     } else {
-      pctSubEl.textContent = `❗ ${attended}/${total} sessions (Low Attendance)${unmarkedNote}`;
+      pctSubEl.textContent = `${attended}/${total} sessions (Low Attendance)${unmarkedNote}`;
       pctSubEl.style.color = "var(--c-danger)";
       pctEl.style.color = "var(--c-danger)";
     }
@@ -198,11 +198,11 @@ function renderAttendanceTable(records) {
     .map((r, index) => {
       let badgeHtml = "";
       if (r.status === ATTENDANCE_STATUS.PRESENT) {
-        badgeHtml = `<span class="badge badge-success">✓ Present</span>`;
+        badgeHtml = `<span class="badge badge-success">Present</span>`;
       } else if (r.status === ATTENDANCE_STATUS.LATE) {
         badgeHtml = `<span class="badge badge-warning">⏰ Late</span>`;
       } else if (r.status === ATTENDANCE_STATUS.ABSENT) {
-        badgeHtml = `<span class="badge badge-danger">✕ Absent</span>`;
+        badgeHtml = `<span class="badge badge-danger">Absent</span>`;
       } else {
         badgeHtml = `<span class="badge badge-ghost">—</span>`;
       }

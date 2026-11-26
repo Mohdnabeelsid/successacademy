@@ -80,12 +80,12 @@ function renderHeroProfile(teacher) {
 
     const subjects = Array.isArray(teacher.subjects) ? teacher.subjects : [];
     subjects.forEach((sub) => {
-      badges.push(`<span class="tag-pill" style="background:rgba(15,161,93,0.25); border-color:rgba(15,161,93,0.5);">📖 ${escapeHtml(sub)}</span>`);
+      badges.push(`<span class="tag-pill" style="background:rgba(15,161,93,0.25); border-color:rgba(15,161,93,0.5);">${escapeHtml(sub)}</span>`);
     });
 
     const classes = Array.isArray(teacher.classes) ? teacher.classes : [];
     classes.forEach((cls) => {
-      badges.push(`<span class="tag-pill" style="background:rgba(46,76,140,0.25); border-color:rgba(46,76,140,0.5);">🎓 Class ${escapeHtml(cls)}</span>`);
+      badges.push(`<span class="tag-pill" style="background:rgba(46,76,140,0.25); border-color:rgba(46,76,140,0.5);">Class ${escapeHtml(cls)}</span>`);
     });
 
     heroTeacherBadges.innerHTML = badges.join("");
@@ -115,7 +115,7 @@ function renderTodaySchedule(schedule) {
   if (schedule.length === 0) {
     todayScheduleList.innerHTML = `
       <div style="text-align:center; padding:32px 16px; color:var(--c-text-muted);">
-        <div style="font-size:28px; margin-bottom:8px;">☕</div>
+        <div style="margin-bottom:8px; color:var(--c-primary);"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
         <div style="font-weight:700; font-size:13px; color:var(--c-text);">No classes scheduled for today!</div>
         <div style="font-size:11px; margin-top:4px;">Check your weekly schedule in <a href="teacher-timetable.html" style="color:var(--c-primary); font-weight:700;">My Timetable</a>.</div>
       </div>
@@ -157,7 +157,7 @@ function renderRecentLogs(logs) {
   if (logs.length === 0) {
     recentLogsList.innerHTML = `
       <div style="text-align:center; padding:32px 16px; color:var(--c-text-muted);">
-        <div style="font-size:28px; margin-bottom:8px;">📖</div>
+        <div style="margin-bottom:8px; color:var(--c-primary);"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
         <div style="font-weight:700; font-size:13px; color:var(--c-text);">No teaching diary logs recorded yet.</div>
         <div style="font-size:11px; margin-top:4px;">Log chapters and topics covered in <a href="teacher-diary.html" style="color:var(--c-primary); font-weight:700;">Class Diary</a>.</div>
       </div>

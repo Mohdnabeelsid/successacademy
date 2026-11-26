@@ -166,7 +166,16 @@ export const TABLES = {
   CLASS_LOGS: "class_logs",
   TIMETABLE_ENTRIES: "timetable_entries",
   NEXTGEN_SESSIONS: "nextgen_sessions",
-  NEXTGEN_ATTENDEES: "nextgen_attendees"
+  NEXTGEN_ATTENDEES: "nextgen_attendees",
+  FEE_SETTINGS: "fee_settings",
+  STUDENT_FEE_PLANS: "student_fee_plans",
+  FEE_CHARGES: "fee_charges",
+  FEE_ALLOCATIONS: "fee_allocations",
+  FEE_ADJUSTMENTS: "fee_adjustments",
+  FEE_REMINDER_LOG: "fee_reminder_log",
+  FEE_AUDIT_LOG: "fee_audit_log",
+  V_FEE_CHARGE_STATUS: "v_fee_charge_status",
+  V_STUDENT_FEE_SUMMARY: "v_student_fee_summary"
 };
 
 // Backwards compatibility alias for COLLECTIONS

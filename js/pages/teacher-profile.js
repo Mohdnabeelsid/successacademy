@@ -86,12 +86,12 @@ function renderProfile(teacher) {
     const badges = [];
     const subjects = Array.isArray(teacher.subjects) ? teacher.subjects : [];
     subjects.forEach((s) => {
-      badges.push(`<span class="tag-badge" style="background:#EEF2FA; color:#2E4C8C; border:1px solid #D1DCF0;">📖 ${escapeHtml(s)}</span>`);
+      badges.push(`<span class="tag-badge" style="background:#EEF2FA; color:#2E4C8C; border:1px solid #D1DCF0;">${escapeHtml(s)}</span>`);
     });
 
     const classes = Array.isArray(teacher.classes) ? teacher.classes : [];
     classes.forEach((c) => {
-      badges.push(`<span class="tag-badge" style="background:#E6F4EA; color:#137333; border:1px solid #CEEAD6;">🎓 Class ${escapeHtml(c)}</span>`);
+      badges.push(`<span class="tag-badge" style="background:#E6F4EA; color:#137333; border:1px solid #CEEAD6;">Class ${escapeHtml(c)}</span>`);
     });
 
     profileTagsContainer.innerHTML = badges.join("");

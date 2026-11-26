@@ -15,6 +15,7 @@ export function initPasswordToggles() {
     // Avoid double initialization
     if (btn.dataset.pwdInit === "true") return;
     btn.dataset.pwdInit = "true";
+    btn.setAttribute("aria-pressed", "false");
 
     // Set initial icon if empty
     if (!btn.innerHTML.trim()) {
@@ -33,6 +34,7 @@ export function initPasswordToggles() {
       const label = isPassword ? "Hide password" : "Show password";
       btn.setAttribute("aria-label", label);
       btn.setAttribute("title", label);
+      btn.setAttribute("aria-pressed", isPassword ? "true" : "false");
       btn.innerHTML = isPassword ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
     });
   });

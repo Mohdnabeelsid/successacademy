@@ -4,14 +4,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fees Management — SUCCESS Learning Log</title>
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
+  <title>Fees Management — SUCCESS ACADEMY</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="../css/variables.css">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/dashboard.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 
 <body>
@@ -27,7 +40,7 @@
     <main class="main" id="main-content" tabindex="-1">
       <header class="topbar">
         <div class="flex items-center gap-3">
-          <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Open menu">
+          <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Open navigation menu">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="3" y1="6" x2="21" y2="6" />
               <line x1="3" y1="12" x2="21" y2="12" />
@@ -40,6 +53,31 @@
           </div>
         </div>
         <div class="topbar-actions flex items-center gap-2">
+          <input type="file" id="excel-import-file-input" accept=".xlsx,.xls,.csv" style="display: none;">
+          <button class="btn btn-ghost btn-sm flex items-center gap-2" id="btn-open-import-modal" title="Import Academy Fee Sheet (.xlsx)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Import Excel</span>
+          </button>
+          <button class="btn btn-ghost btn-sm flex items-center gap-2" id="btn-export-excel" title="Download Register as Excel Workbook (.xlsx)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+            </svg>
+            <span>Export Excel</span>
+          </button>
+          <button class="btn btn-ghost btn-sm flex items-center gap-2" id="btn-export-register" title="Download Register as CSV">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export CSV</span>
+          </button>
           <button class="btn btn-primary btn-sm flex items-center gap-2" id="btn-open-record-modal">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="12" y1="5" x2="12" y2="19" />
@@ -52,11 +90,11 @@
 
       <div class="page-body">
         <!-- Stats Summary -->
-        <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: var(--sp-5);">
+        <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: var(--sp-4);">
           <div class="card card-stat">
-            <div class="stat-label">Total Collected</div>
-            <div class="stat-value" id="stat-total-collected" style="color:var(--c-primary);">₹0</div>
-            <div style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">All-time receipts</div>
+            <div class="stat-label">Total Collected (Year)</div>
+            <div class="stat-value" id="stat-total-collected" style="color:var(--c-primary-strong);">₹0</div>
+            <div style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;" id="stat-year-label">Academic Year 2026–27</div>
           </div>
 
           <div class="card card-stat">
@@ -66,121 +104,342 @@
           </div>
 
           <div class="card card-stat">
-            <div class="stat-label">Cash Received</div>
-            <div class="stat-value" id="stat-cash-collected" style="color:var(--c-success);">₹0</div>
-            <div id="stat-cash-count" style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">0 payments</div>
+            <div class="stat-label">Admission Fees</div>
+            <div class="stat-value" id="stat-admission-collected" style="color:var(--c-teal);">₹0</div>
+            <div id="stat-admission-count" style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">0 admissions</div>
           </div>
 
           <div class="card card-stat">
-            <div class="stat-label">UPI Received</div>
-            <div class="stat-value" id="stat-upi-collected" style="color:var(--c-academic);">₹0</div>
-            <div id="stat-upi-count" style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">0 payments</div>
+            <div class="stat-label">Overdue & Defaulters</div>
+            <div class="stat-value" id="stat-unpaid-amount" style="color:var(--c-danger);">₹0</div>
+            <div id="stat-unpaid-count" style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:4px;">0 overdue students</div>
           </div>
         </div>
 
-        <!-- Filter Bar -->
-        <div class="card" style="padding: var(--sp-4); margin-bottom: var(--sp-4);">
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--sp-3); align-items: flex-end;">
-            <div class="field" style="margin: 0;">
-              <label for="filter-search">Search Student</label>
-              <input type="text" id="filter-search" placeholder="Name or Adm No..." autocomplete="off">
+        <!-- 3-TAB NAVIGATION -->
+        <div class="tabs" role="tablist" style="margin-bottom: var(--sp-4);">
+          <button class="tab-btn active" id="tab-register-btn" role="tab" aria-selected="true" data-tab="register">
+            Fee Register (Excel View)
+          </button>
+          <button class="tab-btn" id="tab-transactions-btn" role="tab" aria-selected="false" data-tab="transactions">
+            Payment Transactions
+          </button>
+          <button class="tab-btn" id="tab-reminders-btn" role="tab" aria-selected="false" data-tab="reminders">
+            Overdue & Reminders <span id="reminders-badge" class="badge badge--danger" style="margin-left: 6px; display: none;">0</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: FEE REGISTER (EXCEL SHEET GRID) -->
+        <section id="pane-register" class="tab-pane active" role="tabpanel" aria-labelledby="tab-register-btn">
+          <!-- Register Filter Bar -->
+          <div class="card" style="padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3);">
+            <div style="display: flex; gap: var(--sp-3); align-items: center; justify-content: space-between; flex-wrap: wrap;">
+              <div style="display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap;">
+                <div class="field" style="margin: 0; min-width: 160px;">
+                  <label for="register-class-select" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Class</label>
+                  <select id="register-class-select">
+                    <option value="5">Class 5 (₹700/mo)</option>
+                    <option value="6">Class 6 (₹750/mo)</option>
+                    <option value="7">Class 7 (₹800/mo)</option>
+                    <option value="8">Class 8 (₹850/mo)</option>
+                    <option value="9">Class 9 (₹900/mo)</option>
+                    <option value="10" selected>Class 10 (₹1,000/mo)</option>
+                    <option value="11">Class 11 (₹1,400/mo)</option>
+                    <option value="12">Class 12 (₹1,400/mo)</option>
+                  </select>
+                </div>
+
+                <div class="field" style="margin: 0; min-width: 140px;">
+                  <label for="register-year-select" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Academic Year</label>
+                  <select id="register-year-select">
+                    <option value="2026-2027" selected>2026–2027</option>
+                    <option value="2025-2026">2025–2026</option>
+                  </select>
+                </div>
+
+                <div class="field" style="margin: 0; min-width: 180px;">
+                  <label for="register-search-input" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Filter Student</label>
+                  <input type="text" id="register-search-input" placeholder="Name or Adm No..." autocomplete="off">
+                </div>
+              </div>
+
+              <!-- Quick Metrics for Active Class -->
+              <div id="register-class-metrics" style="display: flex; gap: var(--sp-4); font-size: var(--fs-xs); align-items: center;">
+                <div>Students: <strong id="reg-student-count">0</strong></div>
+                <div>Collected: <strong id="reg-collected-amount" style="color: var(--c-success);">₹0</strong></div>
+                <div>Unpaid: <strong id="reg-unpaid-amount" style="color: var(--c-danger);">₹0</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Register Table Card -->
+          <div class="fee-register-wrapper">
+            <!-- Legend Bar -->
+            <div class="register-legend">
+              <span style="font-weight: 700; color: var(--c-forest); margin-right: 4px;">Cell States:</span>
+              <div class="legend-item"><span class="legend-dot legend-dot--paid"></span> Paid (Amount & Date)</div>
+              <div class="legend-item"><span class="legend-dot legend-dot--partial"></span> Partial Payment</div>
+              <div class="legend-item"><span class="legend-dot legend-dot--overdue"></span> Unpaid / Overdue</div>
+              <div class="legend-item"><span class="legend-dot legend-dot--upcoming"></span> Upcoming Month</div>
+              <div class="legend-item"><span style="color: var(--c-text-muted); font-style: italic;">NIL</span> Not Applicable</div>
+              <div style="margin-left: auto; font-size: 11px; color: var(--c-text-muted);">Click any cell to quick-record payment</div>
             </div>
 
-            <div class="field" style="margin: 0;">
-              <label for="filter-class">Class</label>
-              <select id="filter-class">
-                <option value="">All Classes</option>
-                <option value="5">Class 5 (₹700)</option>
-                <option value="6">Class 6 (₹750)</option>
-                <option value="7">Class 7 (₹800)</option>
-                <option value="8">Class 8 (₹850)</option>
-                <option value="9">Class 9 (₹900)</option>
-                <option value="10">Class 10 (₹1000)</option>
-                <option value="11">Class 11 (₹1400)</option>
-              </select>
+            <div class="fee-register-table-scroll">
+              <table class="fee-register-table" id="fee-register-table">
+                <thead>
+                  <tr id="fee-register-thead-row">
+                    <th class="col-sticky-sl">Sl</th>
+                    <th class="col-sticky-student">Student Name & Adm</th>
+                    <th>Adm (₹1k)</th>
+                    <th>Jun</th>
+                    <th>Jul</th>
+                    <th>Aug</th>
+                    <th>Sep</th>
+                    <th>Oct</th>
+                    <th>Nov</th>
+                    <th>Dec</th>
+                    <th>Jan</th>
+                    <th>Feb</th>
+                    <th>Mar</th>
+                    <th>Total Unpaid</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="fee-register-tbody">
+                  <tr>
+                    <td colspan="15" style="text-align: center; padding: 48px; color: var(--c-text-muted);">
+                      Loading fee register...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: PAYMENT TRANSACTIONS -->
+        <section id="pane-transactions" class="tab-pane" role="tabpanel" aria-labelledby="tab-transactions-btn">
+          <!-- Filter Bar -->
+          <div class="card" style="padding: var(--sp-4); margin-bottom: var(--sp-4);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-3); align-items: flex-end;">
+              <div class="field" style="margin: 0;">
+                <label for="filter-search">Search Student / Receipt</label>
+                <input type="text" id="filter-search" placeholder="Name, Adm, Receipt #..." autocomplete="off">
+              </div>
+
+              <div class="field" style="margin: 0;">
+                <label for="filter-class">Class</label>
+                <select id="filter-class">
+                  <option value="">All Classes</option>
+                  <option value="5">Class 5</option>
+                  <option value="6">Class 6</option>
+                  <option value="7">Class 7</option>
+                  <option value="8">Class 8</option>
+                  <option value="9">Class 9</option>
+                  <option value="10">Class 10</option>
+                  <option value="11">Class 11</option>
+                  <option value="12">Class 12</option>
+                </select>
+              </div>
+
+              <div class="field" style="margin: 0;">
+                <label for="filter-fee-type">Fee Type</label>
+                <select id="filter-fee-type">
+                  <option value="all">All Fee Types</option>
+                  <option value="monthly">Monthly Fee</option>
+                  <option value="admission">Admission Fee (₹1000)</option>
+                </select>
+              </div>
+
+              <div class="field" style="margin: 0;">
+                <label for="filter-method">Payment Method</label>
+                <select id="filter-method">
+                  <option value="all">All Methods</option>
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI</option>
+                </select>
+              </div>
+
+              <div class="field" style="margin: 0;">
+                <label for="filter-status">Status</label>
+                <select id="filter-status">
+                  <option value="active" selected>Active Receipts</option>
+                  <option value="void">Voided Receipts</option>
+                  <option value="all">All Records</option>
+                </select>
+              </div>
+
+              <div class="field" style="margin: 0;">
+                <label for="filter-month">Month</label>
+                <input type="month" id="filter-month">
+              </div>
+
+              <div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-filters" style="width: 100%; height: 38px;">
+                  Reset Filters
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Payments Table Card -->
+          <div class="card" style="padding: 0; overflow: hidden;">
+            <div style="padding: 16px 20px; border-bottom: 1px solid var(--c-border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <h2 style="font-size: var(--fs-md); font-weight: 700; margin: 0;">
+                Payment Transactions <span id="payment-count-pill" class="badge" style="margin-left: 8px;">0</span>
+              </h2>
+              <div id="table-summary-text" style="font-size: var(--fs-xs); color: var(--c-text-muted);">
+                Showing recent transactions
+              </div>
             </div>
 
-            <div class="field" style="margin: 0;">
-              <label for="filter-fee-type">Fee Type</label>
-              <select id="filter-fee-type">
-                <option value="all">All Fee Types</option>
-                <option value="monthly">Monthly Fee</option>
-                <option value="admission">Admission Fee (₹1000)</option>
-              </select>
+            <div class="table-responsive">
+              <table class="data-table" id="payments-table" style="width: 100%;">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Receipt No</th>
+                    <th>Student</th>
+                    <th>Class</th>
+                    <th>Type & Period</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="payments-tbody">
+                  <tr>
+                    <td colspan="9" style="text-align: center; padding: 40px; color: var(--c-text-muted);">
+                      Loading fee records...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
+          </div>
+        </section>
 
-            <div class="field" style="margin: 0;">
-              <label for="filter-method">Payment Method</label>
-              <select id="filter-method">
-                <option value="all">All Methods</option>
-                <option value="cash">Cash</option>
-                <option value="upi">UPI</option>
-              </select>
+        <!-- TAB 3: OVERDUE & REMINDERS (DEFAULTERS QUEUE) -->
+        <section id="pane-reminders" class="tab-pane" role="tabpanel" aria-labelledby="tab-reminders-btn">
+          <!-- Reminders Filter Bar -->
+          <div class="card" style="padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3);">
+            <div style="display: flex; gap: var(--sp-3); align-items: center; justify-content: space-between; flex-wrap: wrap;">
+              <div style="display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap;">
+                <div class="field" style="margin: 0; min-width: 130px;">
+                  <label for="reminders-class-select" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Class</label>
+                  <select id="reminders-class-select">
+                    <option value="">All Classes</option>
+                    <option value="5">Class 5</option>
+                    <option value="6">Class 6</option>
+                    <option value="7">Class 7</option>
+                    <option value="8">Class 8</option>
+                    <option value="9">Class 9</option>
+                    <option value="10">Class 10</option>
+                    <option value="11">Class 11</option>
+                    <option value="12">Class 12</option>
+                  </select>
+                </div>
+
+                <div class="field" style="margin: 0; min-width: 120px;">
+                  <label for="reminders-branch-select" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Branch</label>
+                  <select id="reminders-branch-select">
+                    <option value="">All Branches</option>
+                    <option value="ALP">Alappuzha (ALP)</option>
+                    <option value="MAN">Mannancherry (MAN)</option>
+                  </select>
+                </div>
+
+                <div class="field" style="margin: 0; min-width: 140px;">
+                  <label for="reminders-days-select" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Overdue Days</label>
+                  <select id="reminders-days-select">
+                    <option value="0">All Overdue (>0 days)</option>
+                    <option value="15">> 15 Days Overdue</option>
+                    <option value="30">> 30 Days Overdue</option>
+                  </select>
+                </div>
+
+                <div class="field" style="margin: 0; width: 130px;">
+                  <label for="reminders-min-amount-input" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Min Unpaid ₹</label>
+                  <input type="number" id="reminders-min-amount-input" placeholder="e.g. 1000" min="0" step="100">
+                </div>
+
+                <div class="field" style="margin: 0; min-width: 180px;">
+                  <label for="reminders-search-input" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Search</label>
+                  <input type="text" id="reminders-search-input" placeholder="Student or phone..." autocomplete="off">
+                </div>
+              </div>
+
+              <div id="reminders-queue-summary" style="font-size: var(--fs-xs); color: var(--c-text-muted);">
+                Showing students with unpaid dues past the 5th
+              </div>
             </div>
+          </div>
 
-            <div class="field" style="margin: 0;">
-              <label for="filter-month">Month</label>
-              <input type="month" id="filter-month">
+          <!-- Bulk Selection Action Bar -->
+          <div id="reminders-bulk-bar" class="card" style="display: none; padding: 10px 16px; margin-bottom: var(--sp-3); background: rgba(16, 168, 115, 0.08); border: 1px solid var(--c-primary); display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <div style="font-size: var(--fs-xs); font-weight: 700; color: var(--c-primary-strong);">
+              <span id="bulk-selected-count">0</span> students selected
             </div>
-
-            <div>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-filters" style="width: 100%; height: 38px;">
-                Reset Filters
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-sm btn-primary flex items-center gap-2" id="btn-batch-whatsapp-open" style="background: #25D366; border-color: #25D366; color: #fff; font-weight: 600;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+                <span>Batch WhatsApp Reminders</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-export-defaulters-csv" style="border: 1px solid var(--c-border); font-size: 11px;">
+                Export Defaulters CSV
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-selection" style="font-size: 11px;">
+                Clear Selection
               </button>
             </div>
           </div>
-        </div>
 
-        <!-- Payments Table Card -->
-        <div class="card" style="padding: 0; overflow: hidden;">
-          <div style="padding: 16px 20px; border-bottom: 1px solid var(--c-border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <h2 style="font-size: var(--fs-md); font-weight: 700; margin: 0;">
-              Payment Transactions <span id="payment-count-pill" class="badge" style="margin-left: 8px;">0</span>
-            </h2>
-            <div id="table-summary-text" style="font-size: var(--fs-xs); color: var(--c-text-muted);">
-              Showing recent transactions
+          <!-- Defaulters Table Card -->
+          <div class="card" style="padding: 0; overflow: hidden;">
+            <div class="table-responsive">
+              <table class="data-table" id="reminders-table" style="width: 100%;">
+                <thead>
+                  <tr>
+                    <th style="width: 36px; text-align: center;">
+                      <input type="checkbox" id="cb-select-all-defaulters" aria-label="Select all defaulters" style="cursor: pointer;">
+                    </th>
+                    <th>Student</th>
+                    <th>Class / Branch</th>
+                    <th>Parent Contact</th>
+                    <th>Overdue Months</th>
+                    <th>Total Arrears</th>
+                    <th>Last Contacted</th>
+                    <th style="text-align: right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="reminders-tbody">
+                  <tr>
+                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--c-text-muted);">
+                      Checking overdue accounts...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
+        </section>
 
-          <div class="table-responsive">
-            <table class="data-table" id="payments-table" style="width: 100%;">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Student</th>
-                  <th>Class</th>
-                  <th>Type</th>
-                  <th>Period</th>
-                  <th>Amount</th>
-                  <th>Method</th>
-                  <th>Remarks</th>
-                  <th style="text-align: right;">Action</th>
-                </tr>
-              </thead>
-              <tbody id="payments-tbody">
-                <tr>
-                  <td colspan="9" style="text-align: center; padding: 40px; color: var(--c-text-muted);">
-                    Loading fee records...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
       </div>
     </main>
   </div>
 
-  <!-- Record Payment Modal -->
+  <!-- RECORD PAYMENT MODAL (UPGRADED: MULTI-CHARGE & SPLIT TENDER) -->
   <div class="modal-overlay" id="record-payment-modal" role="dialog" aria-modal="true" aria-labelledby="modal-record-title">
-    <div class="modal" style="max-width: 520px;">
+    <div class="modal" style="max-width: 580px;">
       <div class="modal-header">
         <h2 id="modal-record-title" style="font-size: var(--fs-md); font-weight: 700;">Record Fee Payment</h2>
         <button class="modal-close" id="btn-close-record-modal" aria-label="Close modal">&times;</button>
       </div>
 
       <form id="record-payment-form">
-        <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--sp-3); max-height: 75vh; overflow-y: auto; padding-right: 4px;">
           <!-- Student Selector -->
           <div class="field">
             <label for="pay-student-select">Select Student <span class="required">*</span></label>
@@ -191,24 +450,50 @@
 
           <!-- Student Meta Preview Card -->
           <div id="pay-student-preview" class="card" style="display: none; padding: 10px 14px; background: var(--surface-1); border: 1px dashed var(--c-border); font-size: var(--fs-xs);">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
               <div>
                 <strong>Class:</strong> <span id="preview-student-class">—</span> &nbsp;|&nbsp;
-                <strong>Branch:</strong> <span id="preview-student-branch">—</span>
+                <strong>Branch:</strong> <span id="preview-student-branch">—</span> &nbsp;|&nbsp;
+                <strong>Credit:</strong> <span id="preview-credit-balance" style="color: var(--c-primary-strong); font-weight: 700;">₹0</span>
               </div>
               <div id="preview-admission-status">—</div>
             </div>
           </div>
 
-          <!-- Fee Type Selection -->
-          <div class="field">
-            <label>Fee Type <span class="required">*</span></label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px;">
+          <!-- Allocation Mode Selector -->
+          <div class="field" style="margin-bottom: 2px;">
+            <label style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Allocation Mode</label>
+            <div style="display: flex; gap: var(--sp-2); margin-top: 4px;">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-mode-multi" style="flex: 1;">Multi-Charge Selection</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-mode-auto" style="flex: 1;">Lump Sum (FIFO)</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-mode-single" style="flex: 1;">Single Month</button>
+            </div>
+          </div>
+
+          <!-- Outstanding Charges Checklist (Multi-Charge Mode) -->
+          <div class="field" id="modal-charges-wrapper">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <label style="margin: 0;">Outstanding & Upcoming Charges</label>
+              <div style="display: flex; gap: var(--sp-2);">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-select-all-charges" style="padding: 2px 8px; font-size: 11px;">Select All Unpaid</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-charges" style="padding: 2px 8px; font-size: 11px;">Clear</button>
+              </div>
+            </div>
+            <div class="charge-checklist" id="modal-charges-checklist">
+              <div style="padding: 16px; text-align: center; color: var(--c-text-muted); font-size: var(--fs-xs);">
+                Select a student to load their fee schedule.
+              </div>
+            </div>
+          </div>
+
+          <!-- Single Month Selector (Single Month Mode only) -->
+          <div class="field" id="field-single-wrapper" style="display: none;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: var(--sp-2);">
               <label class="method-radio-card" id="fee-type-monthly-card">
                 <input type="radio" name="fee_type" value="monthly" checked>
                 <div>
                   <div style="font-weight: 700; font-size: var(--fs-sm);">Monthly Fee</div>
-                  <div style="font-size: var(--fs-xs); color: var(--c-text-muted);" id="fee-type-monthly-hint">Based on class</div>
+                  <div style="font-size: var(--fs-xs); color: var(--c-text-muted);" id="fee-type-monthly-hint">Class standard</div>
                 </div>
               </label>
 
@@ -220,44 +505,107 @@
                 </div>
               </label>
             </div>
+
+            <div id="field-single-month-wrapper">
+              <label for="pay-month-input">Fee Month <span class="required">*</span></label>
+              <input type="month" id="pay-month-input">
+            </div>
           </div>
 
-          <!-- Month Selector (for monthly fee only) -->
-          <div class="field" id="field-month-wrapper">
-            <label for="pay-month-input">Fee Month <span class="required">*</span></label>
-            <input type="month" id="pay-month-input">
-            <div class="field-hint">Select the calendar month this payment is for.</div>
-          </div>
-
-          <!-- Amount -->
+          <!-- Total Payment Amount & Auto-Allocate Trigger -->
           <div class="field">
-            <label for="pay-amount-input">Amount (₹) <span class="required">*</span></label>
-            <input type="number" id="pay-amount-input" min="1" step="1" required placeholder="e.g. 1000">
-            <div class="field-hint" id="pay-amount-hint">Automatically calculated for selected student.</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label for="pay-amount-input" style="margin: 0;">Total Amount Received (₹) <span class="required">*</span></label>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-trigger-fifo" style="display: none; padding: 2px 8px; font-size: 11px; color: var(--c-primary-strong);">
+                Apply FIFO Auto-Allocate
+              </button>
+            </div>
+            <input type="number" id="pay-amount-input" min="1" step="1" required placeholder="e.g. 2400">
+            <div class="field-hint" id="pay-amount-hint">Total rupees collected from parent.</div>
           </div>
 
-          <!-- Payment Method: Cash / UPI -->
+          <!-- Allocation Summary Card -->
+          <div class="allocation-summary-card" id="allocation-summary-card" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div><strong>Allocated to Charges:</strong> <span id="summary-allocated-amt">₹0</span></div>
+              <div><strong>Advance Credit:</strong> <span id="summary-credit-amt" style="color: var(--c-success); font-weight: 700;">+₹0</span></div>
+            </div>
+            <div id="summary-breakdown-text" style="font-size: 11px; color: var(--c-text-muted); margin-top: 4px;">
+              No charges selected yet.
+            </div>
+          </div>
+
+          <!-- Payment Method Toggle: Cash / UPI / Split Tender -->
           <div class="field">
             <label>Payment Method <span class="required">*</span></label>
-            <div class="payment-method-toggle">
+            <div class="payment-method-toggle" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
               <label class="method-radio-card" id="method-cash-card">
                 <input type="radio" name="payment_method" value="cash" checked required>
-                <div class="method-icon" style="background: rgba(16, 185, 129, 0.15); color: #059669;">💵</div>
+                <div class="method-icon" style="background: var(--c-success-soft); color: var(--c-success);">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect width="20" height="12" x="2" y="6" rx="2" />
+                    <circle cx="12" cy="12" r="2" />
+                  </svg>
+                </div>
                 <div>
-                  <div style="font-weight: 700; font-size: var(--fs-sm);">Cash</div>
-                  <div style="font-size: var(--fs-xs); color: var(--c-text-muted);">Physical cash</div>
+                  <div style="font-weight: 700; font-size: var(--fs-xs);">Cash</div>
                 </div>
               </label>
 
               <label class="method-radio-card" id="method-upi-card">
                 <input type="radio" name="payment_method" value="upi" required>
-                <div class="method-icon" style="background: rgba(99, 102, 241, 0.15); color: #4f46e5;">📱</div>
+                <div class="method-icon" style="background: rgba(99, 102, 241, 0.15); color: #4f46e5;">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect width="14" height="20" x="5" y="2" rx="2" />
+                    <path d="M12 18h.01" />
+                  </svg>
+                </div>
                 <div>
-                  <div style="font-weight: 700; font-size: var(--fs-sm);">UPI</div>
-                  <div style="font-size: var(--fs-xs); color: var(--c-text-muted);">GPay / PhonePe / Paytm</div>
+                  <div style="font-weight: 700; font-size: var(--fs-xs);">UPI / GPay</div>
+                </div>
+              </label>
+
+              <label class="method-radio-card" id="method-split-card">
+                <input type="radio" name="payment_method" value="split" required>
+                <div class="method-icon" style="background: var(--c-warning-soft); color: var(--c-warning);">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="8" cy="12" r="5" />
+                    <circle cx="16" cy="12" r="5" />
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-weight: 700; font-size: var(--fs-xs);">Split Tender</div>
                 </div>
               </label>
             </div>
+          </div>
+
+          <!-- Split Tender Details Box -->
+          <div class="split-tender-box" id="split-tender-box" style="display: none;">
+            <div style="font-weight: 700; font-size: var(--fs-xs); margin-bottom: var(--sp-2); color: var(--c-forest);">
+              Split Payment Breakdown (Cash + UPI)
+            </div>
+            <div class="split-tender-grid">
+              <div class="field" style="margin: 0;">
+                <label for="split-cash-amount">Cash Portion (₹) <span class="required">*</span></label>
+                <input type="number" id="split-cash-amount" min="0" step="1" placeholder="e.g. 1000">
+              </div>
+              <div class="field" style="margin: 0;">
+                <label for="split-upi-amount">UPI Portion (₹) <span class="required">*</span></label>
+                <input type="number" id="split-upi-amount" min="0" step="1" placeholder="e.g. 1400">
+              </div>
+            </div>
+            <div class="field" style="margin-top: var(--sp-2); margin-bottom: 0;">
+              <label for="split-upi-ref">UPI UTR / Reference No</label>
+              <input type="text" id="split-upi-ref" placeholder="e.g. 423589124401">
+            </div>
+            <div id="split-balance-indicator" style="font-size: 11px; margin-top: 6px; font-weight: 600;"></div>
+          </div>
+
+          <!-- Single UPI Reference Number -->
+          <div class="field" id="field-upi-ref" style="display: none;">
+            <label for="pay-reference-input">UPI UTR / Reference No (Optional)</label>
+            <input type="text" id="pay-reference-input" placeholder="e.g. Transaction ID">
           </div>
 
           <!-- Automatically Recorded Payment Date (Display) -->
@@ -270,22 +618,361 @@
                 <line x1="8" y1="2" x2="8" y2="6" />
                 <line x1="3" y1="10" x2="21" y2="10" />
               </svg>
-              <span>Automatically recorded as today: <strong id="auto-recorded-date-display">—</strong></span>
+              <span>Recorded as: <strong id="auto-recorded-date-display">—</strong></span>
             </div>
           </div>
 
           <!-- Remarks -->
           <div class="field">
             <label for="pay-remarks-input">Remarks (Optional)</label>
-            <input type="text" id="pay-remarks-input" placeholder="e.g. Transaction ID / note">
+            <input type="text" id="pay-remarks-input" placeholder="e.g. Paid at office counter">
           </div>
         </div>
 
         <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: var(--sp-2);">
           <button type="button" class="btn btn-ghost" id="btn-cancel-record-modal">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="btn-save-payment">Save Payment</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-payment">Save Payment Receipt</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- VOID PAYMENT AUDIT MODAL -->
+  <div class="modal-overlay" id="void-payment-modal" role="dialog" aria-modal="true" aria-labelledby="modal-void-title">
+    <div class="modal" style="max-width: 460px;">
+      <div class="modal-header">
+        <h2 id="modal-void-title" style="font-size: var(--fs-md); font-weight: 700; color: var(--c-danger);">Void Fee Receipt</h2>
+        <button class="modal-close" id="btn-close-void-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="void-payment-form">
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
+          <div class="card" style="padding: 12px; background: var(--c-danger-soft); border: 1px solid rgba(180, 35, 24, 0.2); font-size: var(--fs-xs);">
+            <div style="font-weight: 700; color: var(--c-danger); margin-bottom: 4px;">Security Notice</div>
+            <div style="color: var(--c-forest);">
+              Voiding cancels this payment in the general ledger while keeping an immutable audit trail. Hard deleting financial records is prohibited.
+            </div>
+          </div>
+
+          <div style="font-size: var(--fs-sm);">
+            <div><strong>Receipt:</strong> <span id="void-receipt-no">—</span></div>
+            <div><strong>Student:</strong> <span id="void-student-name">—</span></div>
+            <div><strong>Amount:</strong> <span id="void-amount" style="font-weight: 700; color: var(--c-forest);">—</span></div>
+          </div>
+
+          <div class="field">
+            <label for="void-reason-input">Reason for Voiding <span class="required">*</span></label>
+            <textarea id="void-reason-input" rows="3" required placeholder="Mandatory reason (e.g. Entered incorrect amount, duplicate entry, cashier error)" style="width: 100%; font-size: var(--fs-xs);"></textarea>
+            <div class="field-hint">Minimum 3 characters required for financial audit.</div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: var(--sp-2);">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-void-modal">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="btn-confirm-void">Void Receipt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- INSTITUTIONAL RECEIPT PREVIEW MODAL -->
+  <div class="modal-overlay" id="receipt-preview-modal" role="dialog" aria-modal="true" aria-labelledby="modal-receipt-title">
+    <div class="modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h2 id="modal-receipt-title" style="font-size: var(--fs-md); font-weight: 700;">Fee Receipt</h2>
+        <button class="modal-close" id="btn-close-receipt-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body" style="padding: var(--sp-4);">
+        <div class="receipt-slip-card" id="printable-receipt-card">
+          <div class="receipt-slip-header">
+            <div class="receipt-slip-title">SUCCESS ACADEMY</div>
+            <div class="receipt-slip-subtitle">From Classrooms to Careers</div>
+            <div style="font-size: 11px; color: var(--c-text-muted); margin-top: 4px;" id="rcpt-branch-address">Alappuzha & Mannancherry, Kerala</div>
+          </div>
+
+          <div class="receipt-slip-meta">
+            <div><strong>Receipt No:</strong> <span id="rcpt-number">—</span></div>
+            <div><strong>Date:</strong> <span id="rcpt-date">—</span></div>
+            <div><strong>Student:</strong> <span id="rcpt-student">—</span></div>
+            <div><strong>Adm No:</strong> <span id="rcpt-adm">—</span></div>
+            <div><strong>Class:</strong> <span id="rcpt-class">—</span></div>
+            <div><strong>Payment Mode:</strong> <span id="rcpt-method">—</span></div>
+          </div>
+
+          <table class="receipt-slip-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th style="text-align: right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="rcpt-items-tbody">
+              <tr>
+                <td>Monthly Tuition Fee</td>
+                <td style="text-align: right;">₹1,000</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="receipt-slip-total-row">
+                <td>Total Received</td>
+                <td style="text-align: right;" id="rcpt-total-amount">₹1,000</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="receipt-slip-footer">
+            <div>Computer generated receipt · Valid without physical signature</div>
+            <div style="margin-top: 2px;">Thank you for your timely payment!</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2);">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-receipt-text">Copy Text</button>
+        <div style="display: flex; gap: var(--sp-2);">
+          <button type="button" class="btn btn-primary btn-sm flex items-center gap-2" id="btn-share-whatsapp-receipt" style="background: #25D366; border-color: #25D366; color: #fff;">
+            <span>Share on WhatsApp</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-print-receipt">Print</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHATSAPP REMINDER CUSTOMIZER MODAL -->
+  <div class="modal-overlay" id="whatsapp-reminder-modal" role="dialog" aria-modal="true" aria-labelledby="modal-reminder-title">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2 id="modal-reminder-title" style="font-size: var(--fs-md); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#25D366"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+          Send WhatsApp Fee Reminder
+        </h2>
+        <button class="modal-close" id="btn-close-wa-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
+        <div class="card" style="padding: 10px 14px; background: var(--surface-1); font-size: var(--fs-xs);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <span><strong>Student:</strong> <span id="wa-modal-student-name">—</span></span>
+            <span><strong>Class:</strong> <span id="wa-modal-student-class">—</span></span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span><strong>Parent:</strong> <span id="wa-modal-parent-name">—</span></span>
+            <span><strong>Phone:</strong> <span id="wa-modal-phone" style="font-family: monospace; font-weight: 700;">—</span></span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="wa-reminder-text-input">Reminder Message (Customizable)</label>
+          <textarea id="wa-reminder-text-input" rows="6" style="width: 100%; font-size: var(--fs-xs); line-height: 1.5; resize: vertical;"></textarea>
+          <div class="field-hint">You can edit this message before dispatching. Sending logs automatically to the audit log.</div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-wa-text">Reset to Default</button>
+        <div style="display: flex; gap: var(--sp-2);">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-wa-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-dispatch-whatsapp" style="background: #25D366; border-color: #25D366; color: #fff; font-weight: 700;">
+            Open WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG CALL NOTE MODAL -->
+  <div class="modal-overlay" id="log-call-modal" role="dialog" aria-modal="true" aria-labelledby="modal-call-title">
+    <div class="modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h2 id="modal-call-title" style="font-size: var(--fs-md); font-weight: 700;">Log Phone Call Reminder</h2>
+        <button class="modal-close" id="btn-close-call-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="log-call-form">
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--sp-3);">
+          <div class="card" style="padding: 10px 14px; background: var(--surface-1); font-size: var(--fs-xs);">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span><strong>Student:</strong> <span id="call-modal-student-name">—</span></span>
+              <span><strong>Arrears:</strong> <span id="call-modal-arrears" style="color: var(--c-danger); font-weight: 700;">—</span></span>
+            </div>
+            <div>
+              <strong>Parent:</strong> <span id="call-modal-parent-name">—</span> · <a id="call-modal-tel-link" href="#" style="color: var(--c-primary-strong); font-weight: 700;">—</a>
+            </div>
+          </div>
+
+          <div class="field">
+            <label style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Quick Responses</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;">
+              <button type="button" class="btn btn-ghost btn-sm quick-call-chip" data-text="Called father, promised payment by Friday.">Promised by Friday</button>
+              <button type="button" class="btn btn-ghost btn-sm quick-call-chip" data-text="Called mother, will visit academy counter tomorrow.">Visiting tomorrow</button>
+              <button type="button" class="btn btn-ghost btn-sm quick-call-chip" data-text="Phone switched off / unreachable.">Unreachable</button>
+              <button type="button" class="btn btn-ghost btn-sm quick-call-chip" data-text="Requested 1-week extension due to family emergency.">Requested extension</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="call-note-input">Call Notes & Conversation Outcome <span class="required">*</span></label>
+            <textarea id="call-note-input" rows="3" required placeholder="e.g. Spoke to student's father, confirmed will pay November dues on 28th." style="width: 100%; font-size: var(--fs-xs);"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: var(--sp-2);">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-call-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-call-log">Save Call Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BATCH WHATSAPP MODAL -->
+  <div class="modal-overlay" id="batch-whatsapp-modal" role="dialog" aria-modal="true" aria-labelledby="modal-batch-title">
+    <div class="modal" style="max-width: 620px;">
+      <div class="modal-header">
+        <h2 id="modal-batch-title" style="font-size: var(--fs-md); font-weight: 700;">Batch WhatsApp Reminders</h2>
+        <button class="modal-close" id="btn-close-batch-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--sp-3); max-height: 65vh; overflow-y: auto;">
+        <div style="font-size: var(--fs-xs); color: var(--c-text-muted);">
+          Click <strong>Send</strong> for each parent to open their customized reminder in WhatsApp, or copy the bulk summary.
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" style="width: 100%; font-size: var(--fs-xs);">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Parent</th>
+                <th>Phone</th>
+                <th>Arrears</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="batch-modal-tbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-bulk-list">Copy Broadcast Summary</button>
+        <button type="button" class="btn btn-ghost" id="btn-close-batch-modal-footer">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXCEL REGISTER IMPORT MODAL -->
+  <div class="modal-overlay" id="excel-import-modal" role="dialog" aria-modal="true" aria-labelledby="modal-import-title">
+    <div class="modal" style="max-width: 900px; width: 95%;">
+      <div class="modal-header">
+        <h2 id="modal-import-title" style="font-size: var(--fs-md); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          Import Academy Fee Register (.xlsx)
+        </h2>
+        <button class="modal-close" id="btn-close-import-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: var(--sp-3); max-height: 72vh; overflow-y: auto;">
+        <!-- Upload & Settings Controls -->
+        <div class="card" style="padding: 12px 16px; background: var(--surface-1);">
+          <div style="display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: flex-end;">
+            <div class="field" style="margin: 0; min-width: 140px;">
+              <label for="import-class-select" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Target Class <span class="required">*</span></label>
+              <select id="import-class-select">
+                <option value="11" selected>Class 11 (Plus One)</option>
+                <option value="12">Class 12 (Plus Two)</option>
+                <option value="10">Class 10</option>
+                <option value="9">Class 9</option>
+                <option value="8">Class 8</option>
+                <option value="7">Class 7</option>
+                <option value="6">Class 6</option>
+                <option value="5">Class 5</option>
+              </select>
+            </div>
+
+            <div class="field" style="margin: 0; min-width: 130px;">
+              <label for="import-year-select" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Academic Year</label>
+              <select id="import-year-select">
+                <option value="2026-2027" selected>2026-2027</option>
+                <option value="2025-2026">2025-2026</option>
+              </select>
+            </div>
+
+            <div class="field" style="margin: 0; width: 130px;">
+              <label for="import-monthly-fee-input" style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--c-text-muted);">Monthly Fee ₹</label>
+              <input type="number" id="import-monthly-fee-input" value="1400" min="0" step="50">
+            </div>
+
+            <div style="flex: 1; min-width: 200px;">
+              <button type="button" class="btn btn-primary btn-sm flex items-center justify-center gap-2" id="btn-trigger-file-select" style="width: 100%; height: 38px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span>Select Excel File (.xlsx / .csv)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Validation Summary Dashboard (Populated after parsing) -->
+        <div id="import-validation-summary" class="card" style="display: none; padding: 12px 16px; background: rgba(16, 168, 115, 0.08); border: 1px solid var(--c-primary); font-size: var(--fs-xs);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <strong>Validation Status:</strong> <span id="summary-reconciliation-pill" class="badge badge--success">100% Reconciled</span>
+            </div>
+            <div style="display: flex; gap: var(--sp-3); flex-wrap: wrap;">
+              <span><strong>Students:</strong> <span id="summary-students-count">0</span> (<span id="summary-matched-count" style="color: #059669; font-weight: 700;">0 matched</span>, <span id="summary-ambiguous-count" style="color: #d97706; font-weight: 700;">0 ambiguous</span>)</span>
+              <span><strong>Payments:</strong> <span id="summary-payments-count" style="font-weight: 700;">0</span> (<span id="summary-payments-amount" style="color: var(--c-forest); font-weight: 700;">₹0</span>)</span>
+              <span><strong>NIL Months:</strong> <span id="summary-nil-count" style="font-weight: 700;">0</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parsed Rows Preview Table -->
+        <div id="import-preview-wrapper" style="display: none;">
+          <div style="font-weight: 700; font-size: var(--fs-xs); color: var(--c-text-muted); text-transform: uppercase; margin-bottom: 6px;">
+            Register Mapping Preview & Disambiguation
+          </div>
+          <div class="table-wrap" style="max-height: 380px; overflow-y: auto; border: 1px solid var(--c-border); border-radius: var(--r-md);">
+            <table class="data-table" id="import-preview-table" style="width: 100%; font-size: var(--fs-xs);">
+              <thead style="position: sticky; top: 0; background: var(--surface-1); z-index: 1;">
+                <tr>
+                  <th style="width: 40px;">#</th>
+                  <th>Sheet Name</th>
+                  <th style="min-width: 180px;">Roster Match</th>
+                  <th>Admission</th>
+                  <th>Month Statuses</th>
+                  <th>Unpaid Rec</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="import-preview-tbody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Initial Placeholder State -->
+        <div id="import-placeholder-state" style="padding: 40px; text-align: center; border: 2px dashed var(--c-border); border-radius: var(--r-md); background: var(--surface-1);">
+          <div style="margin-bottom: 8px; color: var(--c-primary);">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          </div>
+          <div style="font-weight: 700; font-size: var(--fs-sm);">Upload Your Academy Fee Register</div>
+          <div style="font-size: var(--fs-xs); color: var(--c-text-muted); margin-top: 4px; max-width: 480px; margin-left: auto; margin-right: auto;">
+            Supports existing Excel (.xlsx) files with columns: <strong>SI NO, NAME, PHONE, ADM FEES, JULY, AUGUST, SEPTEMBER, OCTOBER, NOVEMBER, UNPAID</strong>.
+            Dates, PAID, and NIL are mapped automatically.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <button type="button" class="btn btn-ghost" id="btn-cancel-import-modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-import" disabled>
+          Confirm & Commit to Ledger
+        </button>
+      </div>
     </div>
   </div>
 
@@ -296,4 +983,3 @@
 </body>
 
 </html>
-

@@ -599,7 +599,7 @@ async function openStudentProfileModal(studentId) {
     }
     if (tabFeeBadge) {
       const isPaid = feeStatus?.currentMonthPaid;
-      tabFeeBadge.textContent = isPaid ? "Paid ✅" : "Due ⚠️";
+      tabFeeBadge.textContent = isPaid ? "Paid" : "Due";
       tabFeeBadge.style.background = isPaid ? "var(--c-success)" : "var(--c-warning)";
     }
     if (tabExamBadge) {
@@ -618,13 +618,13 @@ async function openStudentProfileModal(studentId) {
         <span>·</span>
         <span>${student.loginDisabled ? '<span class="badge badge-danger">Disabled</span>' : '<span class="badge badge-success">Active</span>'}</span>
         <button type="button" class="badge" id="pm-header-att-pill" style="cursor:pointer; border:none; padding:3px 10px; font-size:11px; font-weight:700; border-radius:12px; background:rgba(16,185,129,0.15); color:#059669;" title="View attendance">
-          📅 ${attendanceRate}% Attendance
+          ${attendanceRate}% Attendance
         </button>
-        <button type="button" class="badge" id="pm-header-fee-pill" style="cursor:pointer; border:none; padding:3px 10px; font-size:11px; font-weight:700; border-radius:12px; background:${feeStatus?.currentMonthPaid ? "rgba(16,185,129,0.15); color:#059669;" : "rgba(239,68,68,0.15); color:#dc2626;"}" title="View fees">
-          💰 Fees: ${feeStatus?.currentMonthPaid ? "Paid" : "Due"}
+        <button type="button" class="badge" id="pm-header-fee-pill" style="cursor:pointer; border:none; padding:3px 10px; font-size:11px; font-weight:700; border-radius:12px; background:${(feeStatus?.outstanding || 0) > 0 ? "rgba(239,68,68,0.15); color:#dc2626;" : (feeStatus?.currentMonthPaid ? "rgba(16,185,129,0.15); color:#059669;" : "rgba(245,158,11,0.15); color:#d97706;")}" title="View fees">
+          Fees: ${(feeStatus?.outstanding || 0) > 0 ? `₹${feeStatus.outstanding} Due` : (feeStatus?.currentMonthPaid ? "Paid" : "Due")}
         </button>
         <button type="button" class="badge badge-primary" id="pm-header-exam-pill" style="cursor:pointer; border:none; padding:3px 10px; font-size:11px; font-weight:700; border-radius:12px;" title="View exam marks">
-          📝 ${currentStudentMarks.length} Exam Mark${currentStudentMarks.length === 1 ? "" : "s"}
+          ${currentStudentMarks.length} Exam Mark${currentStudentMarks.length === 1 ? "" : "s"}
         </button>
       `;
 
@@ -729,25 +729,38 @@ function renderOverviewTab() {
 
   // 2. Fees Snapshot
   const fee = currentStudentFeeStatus || {};
-  const totalPaidAmt = (fee.allPayments || []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const activePayments = (fee.allPayments || []).filter((p) => p.status !== "void");
+  const totalPaidAmt = activePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
   const snapFeeBadge = document.getElementById("pm-snap-fee-status-badge");
   const snapFeeMonth = document.getElementById("pm-snap-fee-month");
   const snapFeeDetails = document.getElementById("pm-snap-fee-details");
 
+  const outstanding = Number(fee.outstanding) || 0;
   if (snapFeeBadge) {
-    snapFeeBadge.innerHTML = fee.currentMonthPaid
-      ? '<span class="badge badge-success">Current Month Paid ✅</span>'
-      : '<span class="badge badge-danger">Current Month Due ⚠️</span>';
+    if (outstanding > 0) {
+      snapFeeBadge.innerHTML = `<span class="badge badge--danger">Arrears ₹${outstanding.toLocaleString("en-IN")}</span>`;
+    } else if (fee.currentMonthPaid) {
+      snapFeeBadge.innerHTML = '<span class="badge badge--success">Current Month Paid</span>';
+    } else {
+      snapFeeBadge.innerHTML = '<span class="badge badge--warning">Current Month Due</span>';
+    }
   }
   if (snapFeeMonth) {
-    snapFeeMonth.textContent = fee.currentMonthPaid
-      ? `₹${(Number(fee.currentMonthPayment?.amount) || fee.expectedMonthlyFee || 0).toLocaleString("en-IN")}`
-      : `₹${(fee.expectedMonthlyFee || 0).toLocaleString("en-IN")} Due`;
-    snapFeeMonth.style.color = fee.currentMonthPaid ? "#059669" : "#dc2626";
+    if (outstanding > 0) {
+      snapFeeMonth.textContent = `₹${outstanding.toLocaleString("en-IN")} Due`;
+      snapFeeMonth.style.color = "var(--c-danger)";
+    } else if (fee.currentMonthPaid) {
+      snapFeeMonth.textContent = `₹${(Number(fee.currentMonthPayment?.amount) || fee.expectedMonthlyFee || 0).toLocaleString("en-IN")}`;
+      snapFeeMonth.style.color = "var(--c-success)";
+    } else {
+      snapFeeMonth.textContent = `₹${(fee.expectedMonthlyFee || 0).toLocaleString("en-IN")} Due`;
+      snapFeeMonth.style.color = "var(--c-danger)";
+    }
   }
   if (snapFeeDetails) {
-    const admStatus = fee.admissionPaid ? "Paid ✅" : "Pending ⏳";
-    snapFeeDetails.textContent = `Admission: ${admStatus} · Total Paid: ₹${totalPaidAmt.toLocaleString("en-IN")}`;
+    const admStatus = fee.admissionPaid ? "Paid" : "Pending";
+    const creditStr = (fee.creditBalance || 0) > 0 ? ` · Credit: ₹${fee.creditBalance.toLocaleString("en-IN")}` : "";
+    snapFeeDetails.textContent = `Admission: ${admStatus} · Paid: ₹${totalPaidAmt.toLocaleString("en-IN")}${creditStr}`;
   }
 
   // 3. Exams Snapshot
@@ -806,7 +819,7 @@ function renderOverviewTab() {
   const snapTotalHours = document.getElementById("pm-snap-total-hours");
   const snapLogDetails = document.getElementById("pm-snap-log-details");
 
-  if (snapStreak) snapStreak.textContent = `🔥 ${streak} day${streak === 1 ? "" : "s"} streak`;
+  if (snapStreak) snapStreak.textContent = `${streak} day${streak === 1 ? "" : "s"} streak`;
   if (snapTotalHours) snapTotalHours.textContent = `${totalHrs} hrs`;
   if (snapLogDetails) snapLogDetails.textContent = `This week: ${(weekMins / 60).toFixed(1)} hrs · This month: ${(monthMins / 60).toFixed(1)} hrs`;
 
@@ -868,15 +881,18 @@ function renderAttendanceTab() {
 function renderFeesTab() {
   const fee = currentStudentFeeStatus || {};
   const payments = fee.allPayments || [];
-  const totalPaidAmt = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const activePayments = payments.filter((p) => p.status !== "void");
+  const totalPaidAmt = activePayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
   const admEl = document.getElementById("pm-fee-stat-admission");
   const admSubEl = document.getElementById("pm-fee-stat-admission-sub");
   const monthLbl = document.getElementById("pm-fee-stat-month-label");
   const monthEl = document.getElementById("pm-fee-stat-month");
   const monthSubEl = document.getElementById("pm-fee-stat-month-sub");
-  const rateEl = document.getElementById("pm-fee-stat-rate");
-  const rateSubEl = document.getElementById("pm-fee-stat-rate-sub");
+  const arrearsEl = document.getElementById("pm-fee-stat-arrears");
+  const arrearsSubEl = document.getElementById("pm-fee-stat-arrears-sub");
+  const creditEl = document.getElementById("pm-fee-stat-credit");
+  const creditSubEl = document.getElementById("pm-fee-stat-credit-sub");
   const totalEl = document.getElementById("pm-fee-stat-total");
   const totalCountEl = document.getElementById("pm-fee-stat-total-count");
   const tbody = document.getElementById("pm-fees-table-body");
@@ -887,8 +903,8 @@ function renderFeesTab() {
 
   if (admEl) {
     admEl.innerHTML = fee.admissionPaid
-      ? '<span class="badge badge-success">Paid ✅</span>'
-      : '<span class="badge badge-warning">Pending ⏳</span>';
+      ? '<span class="badge badge--success">Paid</span>'
+      : '<span class="badge badge--warning">Pending</span>';
   }
   if (admSubEl) {
     admSubEl.textContent = fee.admissionPaid
@@ -898,8 +914,8 @@ function renderFeesTab() {
 
   if (monthEl) {
     monthEl.innerHTML = fee.currentMonthPaid
-      ? `<span class="badge badge-success">Paid ₹${(Number(fee.currentMonthPayment?.amount) || fee.expectedMonthlyFee).toLocaleString("en-IN")} ✅</span>`
-      : `<span class="badge badge-danger">Due ₹${(fee.expectedMonthlyFee || 0).toLocaleString("en-IN")} ⚠️</span>`;
+      ? `<span class="badge badge--success">Paid ₹${(Number(fee.currentMonthPayment?.amount) || fee.expectedMonthlyFee).toLocaleString("en-IN")}</span>`
+      : `<span class="badge badge--danger">Due ₹${(fee.expectedMonthlyFee || 0).toLocaleString("en-IN")}</span>`;
   }
   if (monthSubEl) {
     monthSubEl.textContent = fee.currentMonthPaid
@@ -907,16 +923,37 @@ function renderFeesTab() {
       : "Due on 5th of this month";
   }
 
-  if (rateEl) rateEl.textContent = `₹${(fee.expectedMonthlyFee || 0).toLocaleString("en-IN")}`;
-  if (rateSubEl) rateSubEl.textContent = `Rate for Class ${currentStudent?.class || "—"}`;
+  const outstanding = Number(fee.outstanding) || 0;
+  if (arrearsEl) {
+    if (outstanding > 0) {
+      arrearsEl.innerHTML = `<span style="color:var(--c-danger); font-weight:800;">₹${outstanding.toLocaleString("en-IN")}</span>`;
+      if (arrearsSubEl) {
+        const count = (fee.overdueMonths || []).length;
+        arrearsSubEl.textContent = count > 0 ? `${count} overdue month${count === 1 ? "" : "s"}` : "Unpaid charges";
+      }
+    } else {
+      arrearsEl.innerHTML = `<span style="color:#059669; font-weight:700;">₹0 (Cleared)</span>`;
+      if (arrearsSubEl) arrearsSubEl.textContent = "No overdue arrears";
+    }
+  }
+
+  const credit = Number(fee.creditBalance) || 0;
+  if (creditEl) {
+    creditEl.innerHTML = credit > 0
+      ? `<span style="color:var(--c-primary); font-weight:800;">₹${credit.toLocaleString("en-IN")}</span>`
+      : `<span>₹0</span>`;
+    if (creditSubEl) {
+      creditSubEl.textContent = credit > 0 ? "Held for future fees" : "No excess advance";
+    }
+  }
 
   if (totalEl) totalEl.textContent = `₹${totalPaidAmt.toLocaleString("en-IN")}`;
-  if (totalCountEl) totalCountEl.textContent = `${payments.length} payment receipt${payments.length === 1 ? "" : "s"}`;
+  if (totalCountEl) totalCountEl.textContent = `${activePayments.length} active receipt${activePayments.length === 1 ? "" : "s"}`;
 
   if (!tbody) return;
 
   if (payments.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">No payment receipts recorded for this student.</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">No payment receipts recorded for this student.</div></td></tr>`;
     return;
   }
 
@@ -928,20 +965,38 @@ function renderFeesTab() {
         ? '<span class="badge" style="background:rgba(245,158,11,0.15); color:#d97706; border:1px solid rgba(245,158,11,0.3);">Admission Fee</span>'
         : '<span class="badge" style="background:rgba(14,165,233,0.15); color:#0284c7; border:1px solid rgba(14,165,233,0.3);">Monthly Fee</span>';
 
-      const period = isAdmission ? "One-time Admission" : formatMonthYear(p.monthYear);
-      const isUpi = p.paymentMethod === PAYMENT_METHODS.UPI;
-      const methodBadge = isUpi
-        ? '<span class="badge" style="background:rgba(99,102,241,0.15); color:#4f46e5; border:1px solid rgba(99,102,241,0.3);">📱 UPI</span>'
-        : '<span class="badge" style="background:rgba(16,185,129,0.15); color:#059669; border:1px solid rgba(16,185,129,0.3);">💵 Cash</span>';
+      let period = isAdmission ? "One-time Admission" : (p.monthYear ? formatMonthYear(p.monthYear) : "Multi-charge");
+      if (p.allocations && p.allocations.length > 0) {
+        period = `${p.allocations.length} allocated charge${p.allocations.length === 1 ? "" : "s"}`;
+      }
+
+      const receiptNo = p.receiptNo || "—";
+      const isVoid = p.status === "void";
+
+      let methodBadge;
+      if (p.paymentMethod === PAYMENT_METHODS.UPI) {
+        methodBadge = '<span class="badge badge--info">UPI</span>';
+      } else if (p.paymentMethod === "split") {
+        methodBadge = '<span class="badge" style="background:rgba(14,159,161,0.15); color:var(--c-teal); border:1px solid rgba(14,159,161,0.3);">Split</span>';
+      } else if (p.paymentMethod === "bank" || p.paymentMethod === "cheque") {
+        methodBadge = `<span class="badge badge--neutral">${p.paymentMethod.toUpperCase()}</span>`;
+      } else {
+        methodBadge = '<span class="badge badge--success">Cash</span>';
+      }
+
+      const statusBadge = isVoid
+        ? '<span class="badge badge-danger">VOID</span>'
+        : '<span class="badge badge--success">Active</span>';
 
       return `
-        <tr>
+        <tr style="${isVoid ? 'opacity:0.6; text-decoration:line-through;' : ''}">
           <td style="white-space:nowrap; font-size:var(--fs-xs); font-weight:600;">${formattedDate}</td>
+          <td style="font-family:monospace; font-weight:600; font-size:11px; color:var(--c-primary);">${escapeHtml(receiptNo)}</td>
           <td>${typeBadge}</td>
           <td style="font-size:var(--fs-xs);"><strong>${escapeHtml(period)}</strong></td>
           <td style="font-weight:700; font-size:var(--fs-sm);">₹${(Number(p.amount) || 0).toLocaleString("en-IN")}</td>
           <td>${methodBadge}</td>
-          <td style="font-size:var(--fs-xs); color:var(--c-text-muted);">${escapeHtml(p.remarks || "—")}</td>
+          <td>${statusBadge}</td>
         </tr>
       `;
     })
@@ -958,7 +1013,7 @@ function renderStudyLogsTab() {
   const totalHrsEl = document.getElementById("pm-log-total-hours");
   const streakEl = document.getElementById("pm-log-streak");
   if (totalHrsEl) totalHrsEl.textContent = `${totalHrs} hrs`;
-  if (streakEl) streakEl.textContent = `🔥 ${streak} day${streak === 1 ? "" : "s"}`;
+  if (streakEl) streakEl.textContent = `${streak} day${streak === 1 ? "" : "s"}`;
 
   renderWeeklyLogs();
   renderMonthlyLogs();
@@ -1022,7 +1077,7 @@ function renderWeeklyLogs() {
         ? '<span class="badge badge-danger">Needs Correction</span>'
         : '<span class="badge badge-warning">Pending</span>';
 
-      const subjDisplay = isLeave ? "⚠️ " + (l.chapter || "Inability Reported") : l.subject;
+      const subjDisplay = isLeave ? (l.chapter || "Inability Reported") : l.subject;
       const chapterDisplay = isLeave ? (l.notes || "—") : (l.chapter || "—");
           
       return `<tr>
@@ -1070,7 +1125,7 @@ function renderMonthlyLogs() {
         ? '<span class="badge badge-danger">Needs Correction</span>'
         : '<span class="badge badge-warning">Pending</span>';
 
-      const subjDisplay = isLeave ? "⚠️ " + (l.chapter || "Inability Reported") : l.subject;
+      const subjDisplay = isLeave ? (l.chapter || "Inability Reported") : l.subject;
       const chapterDisplay = isLeave ? (l.notes || "—") : (l.chapter || "—");
 
       return `<tr>
@@ -1155,7 +1210,7 @@ function createBulkAddRow(dateVal = "", subjectVal = "", startTimeVal = "", endT
       <input type="text" class="bulk-notes" value="${notesVal}" placeholder="Notes...">
     </td>
     <td style="text-align: center;">
-      <button type="button" class="btn-icon bulk-remove-row-btn" style="width: 28px; height: 28px; color: var(--c-danger); background: transparent;">✕</button>
+      <button type="button" class="btn-icon bulk-remove-row-btn" style="width: 28px; height: 28px; color: var(--c-danger); background: transparent;" aria-label="Remove row"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </td>
   `;
 
@@ -1376,8 +1431,8 @@ function renderExamMarks() {
       const res = calculateGrade(score, Number(maxMarks), { passingMarks });
 
       const statusBadge = res.passed
-        ? '<span class="badge badge-success" style="font-size:11px; font-weight:700;">Pass ✓</span>'
-        : '<span class="badge badge-danger" style="font-size:11px; font-weight:700;">Needs Focus</span>';
+        ? '<span class="badge badge--success" style="font-size:11px; font-weight:700;">Pass</span>'
+        : '<span class="badge badge--danger" style="font-size:11px; font-weight:700;">Needs Focus</span>';
 
       return `
       <tr>

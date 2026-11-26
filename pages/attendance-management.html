@@ -4,12 +4,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
   <title>Attendance Management — SUCCESS Learning Log</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
+    <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="../css/variables.css">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
@@ -49,13 +61,13 @@
             <span>WhatsApp Attendance</span>
           </button>
           <button class="btn btn-whatsapp-ghost btn-sm" id="btn-open-wa-classwise-modal" title="Send class-wise attendance report">
-            🌐 Class-Wise WhatsApp
+            Class-Wise WhatsApp
           </button>
           <button class="btn btn-ghost btn-sm" id="btn-create-session-modal">
-            ➕ New Session
+            New Session
           </button>
           <button class="btn btn-primary btn-sm" id="btn-save-attendance" disabled>
-            💾 Save Attendance
+            Save Attendance
           </button>
         </div>
       </header>
@@ -147,10 +159,10 @@
                 <span>Share Absentees</span>
               </button>
               <button class="btn btn-ghost btn-sm" id="btn-edit-session-details">
-                ✏️ Edit Session
+                Edit Session
               </button>
               <button class="btn btn-ghost btn-sm" id="btn-delete-session" style="color:var(--c-danger); border-color:rgba(180,35,24,0.2);">
-                🗑️ Delete
+                Delete
               </button>
             </div>
           </div>
@@ -188,21 +200,21 @@
         <div class="card">
           <div class="flex items-center justify-between" style="flex-wrap:wrap; gap:12px; margin-bottom: var(--sp-4);">
             <div class="flex items-center gap-2" style="flex:1; min-width:240px; max-width:400px;">
-              <input type="text" id="roster-search" placeholder="🔍 Search student name or admission no..." style="min-height:36px; font-size:var(--fs-xs);" />
+              <input type="text" id="roster-search" placeholder="Search student name or admission no..." style="min-height:36px; font-size:var(--fs-xs);" />
             </div>
 
             <div class="flex items-center gap-2" style="flex-wrap:wrap;">
               <button class="btn btn-ghost btn-sm" id="btn-mark-all-present" title="Mark all displayed students as Present">
-                ✅ Mark All Present
+                Mark All Present
               </button>
               <button class="btn btn-ghost btn-sm" id="btn-mark-all-absent" title="Mark all displayed students as Absent">
-                ❌ Mark All Absent
+                Mark All Absent
               </button>
               <button type="button" class="btn btn-whatsapp-ghost btn-sm" id="btn-roster-share-stats" title="Share student attendance statistics (name, present, absent, percentage)">
-                📊 Attendance Stats
+                Attendance Stats
               </button>
               <button type="button" class="btn btn-whatsapp-ghost btn-sm" id="btn-roster-share-wa" title="Share absent students on WhatsApp">
-                💬 WhatsApp Absentees
+                WhatsApp Absentees
               </button>
               <div id="save-status-indicator" style="font-size:var(--fs-xs); font-weight:600; color:var(--c-text-muted); display:inline-flex; align-items:center; gap:6px;">
                 <span>All saved</span>
@@ -246,7 +258,7 @@
     <div class="modal" style="max-width:540px; width:92%;">
       <div class="modal-header">
         <h3 id="session-modal-title">Create Attendance Session</h3>
-        <button class="btn-icon" id="close-session-modal" aria-label="Close modal">✕</button>
+        <button class="btn-icon" id="close-session-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
 
       <form id="session-form">
@@ -325,7 +337,7 @@
             <span style="font-size:var(--fs-xs); color:var(--c-text-muted);" id="wa-session-info-badge">Class 10 • Today Session</span>
           </div>
         </div>
-        <button class="btn-icon" id="close-wa-absentees-modal" aria-label="Close modal">✕</button>
+        <button class="btn-icon" id="close-wa-absentees-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
 
       <div style="padding:var(--sp-4) 0 0 0;">
@@ -334,9 +346,9 @@
             <label for="wa-timeslot-select" style="font-size:var(--fs-xs); font-weight:700; color:var(--c-text-muted); text-transform:uppercase; letter-spacing:0.04em; display:block;">Class Time Slot</label>
             <select id="wa-timeslot-select" style="margin-top:4px; padding:6px 10px; font-size:var(--fs-xs); font-weight:600; border-radius:var(--r-md); border:1.5px solid var(--c-border); background:var(--surface-0); width:100%;">
               <option value="auto">Auto-detect from time</option>
-              <option value="morning class">🌅 Morning (Today morning class)</option>
-              <option value="afternoon class">☀️ Afternoon (Today afternoon class)</option>
-              <option value="evening class">🌆 Evening (Today evening class)</option>
+              <option value="morning class">Morning (Today morning class)</option>
+              <option value="afternoon class">Afternoon (Today afternoon class)</option>
+              <option value="evening class">Evening (Today evening class)</option>
             </select>
           </div>
           <div style="text-align:right; align-self:flex-end;">
@@ -351,14 +363,14 @@
         </div>
 
         <p style="font-size:var(--fs-xs); color:var(--c-text-muted); margin-top:var(--sp-2);">
-          💡 Names are automatically sorted alphabetically from A to Z. You can also edit the message above before sending.
+          Names are automatically sorted alphabetically from A to Z. You can also edit the message above before sending.
         </p>
 
         <div class="flex items-center justify-between" style="margin-top:var(--sp-4); border-top:1px solid var(--c-border); padding-top:var(--sp-4); flex-wrap:wrap; gap:8px;">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-wa-absentees">Close</button>
           <div class="flex items-center gap-2">
             <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-wa-absentees" style="display:inline-flex; align-items:center; gap:6px;">
-              📋 Copy Message
+              Copy Message
             </button>
             <button type="button" class="btn btn-sm" id="btn-send-wa-absentees" style="background:#25D366; color:#fff; border:none; font-weight:600; display:inline-flex; align-items:center; gap:6px;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
@@ -387,7 +399,7 @@
             <span style="font-size:var(--fs-xs); color:var(--c-text-muted);" id="wa-att-modal-sub">Student name, present count, absent count, and attendance percentage</span>
           </div>
         </div>
-        <button class="btn-icon" id="close-wa-att-modal" aria-label="Close modal">✕</button>
+        <button class="btn-icon" id="close-wa-att-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
 
       <div style="flex:1; overflow-y:auto; padding:var(--sp-4) 0; display:flex; flex-direction:column; gap:var(--sp-3);">
@@ -400,8 +412,8 @@
               </label>
               <select id="wa-att-class-select" style="width:100%; padding:6px 10px; font-size:var(--fs-xs); font-weight:600; border-radius:var(--r-md); border:1.5px solid var(--c-border); background:var(--surface-0);">
                 <option value="current">Current Class (Class 10)</option>
-                <option value="all-detailed">🌐 All Classes (Class-Wise Detailed)</option>
-                <option value="all-overview">📊 All Classes (Class Summary Overview)</option>
+                <option value="all-detailed">All Classes (Class-Wise Detailed)</option>
+                <option value="all-overview">All Classes (Class Summary Overview)</option>
                 <option value="10">Class 10</option>
                 <option value="9">Class 9</option>
                 <option value="8">Class 8</option>
@@ -431,7 +443,7 @@
                 Target Student(s)
               </label>
               <select id="wa-att-target-student" style="width:100%; padding:6px 10px; font-size:var(--fs-xs); font-weight:600; border-radius:var(--r-md); border:1.5px solid var(--c-border); background:var(--surface-0);">
-                <option value="all">📢 All Students in Class</option>
+                <option value="all">All Students in Class</option>
                 <!-- Populated dynamically with students -->
               </select>
             </div>
@@ -493,7 +505,7 @@
         <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-wa-att">Close</button>
         <div class="flex items-center gap-2">
           <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-wa-att" style="display:inline-flex; align-items:center; gap:6px;">
-            📋 Copy Message
+            Copy Message
           </button>
           <button type="button" class="btn btn-sm" id="btn-send-wa-att" style="background:#25D366; color:#fff; border:none; font-weight:600; display:inline-flex; align-items:center; gap:6px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">

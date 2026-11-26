@@ -18,7 +18,19 @@ import {
   FEE_TYPES,
   formatMonthYear,
   recordPayment,
-  getStudentFeeStatus
+  getStudentFeeStatus,
+  allocatePayment,
+  formatIndianCurrency,
+  calculateDiscountedFee,
+  sanitizeWhatsAppPhone,
+  formatWhatsAppReminderMessage,
+  generateWhatsAppReminderLink,
+  filterDefaultersQueue,
+  logReminder,
+  normalizeExcelDateToIso,
+  parseExcelRegisterMatrix,
+  commitExcelRegisterImport,
+  getFeeRegisterData
 } from "../js/services/fee-service.js";
 
 import { setSupabaseClient } from "../js/config/supabase-config.js";
@@ -139,6 +151,12 @@ const paymentStore = [];
 const mockSupabase = {
   from: (table) => {
     let currentData = [...paymentStore];
+    if (table === "students") {
+      currentData = [
+        { id: "st-7-1", name: "Ananya Class 7", admission_number: "SA2026071", class: "7", branch: "ALP", phone: "9876511111", login_disabled: false },
+        { id: "st-10-1", name: "Aisha Nuha", admission_number: "SA2026017", class: "10", branch: "ALP", phone: "9876522222", login_disabled: false }
+      ];
+    }
     let filters = [];
 
     const builder = {
@@ -160,7 +178,7 @@ const mockSupabase = {
           }
         }
         // Enforce monthly uniqueness
-        if (row.fee_type === "monthly") {
+        if (row.fee_type === "monthly" && row.month_year) {
           const exists = paymentStore.some(
             (p) => p.student_id === row.student_id && p.fee_type === "monthly" && p.month_year === row.month_year
           );
@@ -184,8 +202,22 @@ const mockSupabase = {
           })
         };
       },
+      upsert: () => {
+        return Promise.resolve({ error: null });
+      },
+      update: () => {
+        const chain = {
+          eq: () => chain,
+          then: (res) => res({ error: null })
+        };
+        return chain;
+      },
       eq: (col, val) => {
         filters.push((r) => r[col] === val);
+        return builder;
+      },
+      in: (col, vals) => {
+        filters.push((r) => Array.isArray(vals) ? vals.includes(r[col]) : true);
         return builder;
       },
       order: () => builder,
@@ -279,6 +311,302 @@ assertEqual(statusNovAfterPaid.shouldAlert, false, "Alert is CLEARED once curren
 
 // Format test
 assertEqual(formatMonthYear("2026-11"), "November 2026", "formatMonthYear produces 'November 2026'");
+
+// -----------------------------------------------------------------------------
+// 6. Multi-Charge FIFO Allocation Engine Tests
+// -----------------------------------------------------------------------------
+console.log("\n--- 6. Multi-Charge FIFO Allocation Engine ---");
+
+const sampleCharges = [
+  { id: "chg-adm", feeType: "admission", amount: 1000, waivedAmount: 0, paidAmount: 0, state: "due" },
+  { id: "chg-oct", feeType: "monthly", monthYear: "2026-10", amount: 1000, waivedAmount: 0, paidAmount: 0, state: "due" },
+  { id: "chg-nov", feeType: "monthly", monthYear: "2026-11", amount: 1000, waivedAmount: 0, paidAmount: 0, state: "due" }
+];
+
+// Test paying 2500 across 3000 dues (covers Admission 1000 + Oct 1000 + partial Nov 500)
+const allocRes = allocatePayment(2500, sampleCharges, { mode: "auto" });
+assertEqual(allocRes.totalAllocated, 2500, "Allocates full 2500");
+assertEqual(allocRes.unallocatedCredit, 0, "No unallocated credit");
+assertEqual(allocRes.allocations.length, 3, "Allocates across 3 charges");
+assertEqual(allocRes.allocations[0].amount, 1000, "Admission charge fully covered (1000)");
+assertEqual(allocRes.allocations[0].isCleared, true, "Admission isCleared is true");
+assertEqual(allocRes.allocations[1].amount, 1000, "October charge fully covered (1000)");
+assertEqual(allocRes.allocations[1].isCleared, true, "October isCleared is true");
+assertEqual(allocRes.allocations[2].amount, 500, "November charge partially covered (500)");
+assertEqual(allocRes.allocations[2].isPartial, true, "November isPartial is true");
+
+// Test paying 3500 across 3000 dues (covers all 3 charges + 500 advance credit)
+const advanceRes = allocatePayment(3500, sampleCharges, { mode: "auto" });
+assertEqual(advanceRes.totalAllocated, 3000, "Total allocated is 3000");
+assertEqual(advanceRes.unallocatedCredit, 500, "Unallocated advance credit is 500");
+
+// -----------------------------------------------------------------------------
+// 7. Split-Tender Payment Recording (Cash + UPI)
+// -----------------------------------------------------------------------------
+console.log("\n--- 7. Split-Tender Payment Recording ---");
+
+const splitRes = await recordPayment({
+  studentId: "student-102",
+  amount: 2400,
+  paymentMethod: "split",
+  branch: "ALP",
+  remarks: "Partial cash + UPI payment",
+  splitDetails: {
+    cashAmount: 1000,
+    upiAmount: 1400,
+    upiReference: "UPI-REF-998877"
+  }
+});
+
+assertEqual(splitRes.success, true, "Split tender payment recorded successfully");
+assertEqual(splitRes.amount, 2400, "Consolidated amount is 2400");
+assertEqual(splitRes.cashAmount, 1000, "Cash portion recorded as 1000");
+assertEqual(splitRes.upiAmount, 1400, "UPI portion recorded as 1400");
+assertEqual(splitRes.paymentMethod, "split", "Method flagged as split tender");
+
+// Currency formatting verification
+assertEqual(formatIndianCurrency(2400), "₹2,400", "Indian currency formats 2400 as ₹2,400");
+assertEqual(formatIndianCurrency(125000), "₹1,25,000", "Indian currency formats 125000 as ₹1,25,000");
+assertEqual(calculateDiscountedFee(1000, "percent", 20), 800, "20% discount on 1000 produces 800");
+
+// -----------------------------------------------------------------------------
+// 8. Student Ledger View & Integration Fields
+// -----------------------------------------------------------------------------
+console.log("\n--- 8. Student Ledger View & Integration Fields ---");
+
+const ledgerStatus = await getStudentFeeStatus("student-101", "10", new Date(2026, 10, 15));
+assert(ledgerStatus.outstanding !== undefined, "Ledger status includes outstanding field");
+assert(Array.isArray(ledgerStatus.overdueMonths), "Ledger status includes overdueMonths array");
+assert(typeof ledgerStatus.creditBalance === "number", "Ledger status includes creditBalance number");
+assert(Array.isArray(ledgerStatus.allPayments), "Ledger status includes allPayments array");
+assertEqual(typeof ledgerStatus.daysPastDue, "number", "Ledger status has daysPastDue");
+
+// -----------------------------------------------------------------------------
+// 9. WhatsApp Reminder Formatting & Defaulters Queue Filtering
+// -----------------------------------------------------------------------------
+console.log("\n--- 9. WhatsApp Reminder Formatting & Defaulters Queue Filtering ---");
+
+// Test phone sanitization
+assertEqual(sanitizeWhatsAppPhone("9876543210"), "919876543210", "Prefixes 10-digit Indian number with 91");
+assertEqual(sanitizeWhatsAppPhone("919876543210"), "919876543210", "Preserves existing 91 prefix");
+assertEqual(sanitizeWhatsAppPhone("+91 98765-43210"), "919876543210", "Strips non-digits and spaces");
+assertEqual(sanitizeWhatsAppPhone(""), "", "Returns empty string for empty input");
+
+// Test reminder message template
+const reminderMsg = formatWhatsAppReminderMessage({
+  parentName: "Abdul Rahman",
+  branch: "ALP",
+  studentName: "Fayas",
+  studentClass: "11 Commerce",
+  months: ["October 2026", "November 2026"],
+  totalAmount: 2800
+});
+
+assert(reminderMsg.includes("Dear Abdul Rahman"), "Message includes parent name");
+assert(reminderMsg.includes("Success Academy (ALP)"), "Message includes branch");
+assert(reminderMsg.includes("Fayas (Class 11 Commerce)"), "Message includes student name and class");
+assert(reminderMsg.includes("October 2026, November 2026"), "Message includes overdue months");
+assert(reminderMsg.includes("₹2,800"), "Message includes formatted arrears amount");
+assert(reminderMsg.includes("Tuition fee for"), "Message matches exact polite reminder structure");
+
+// Test WhatsApp URL generation
+const waUrl = generateWhatsAppReminderLink({
+  phone: "9876543210",
+  message: reminderMsg
+});
+assert(waUrl.startsWith("https://wa.me/919876543210?text="), "Link targets sanitized wa.me phone number");
+assert(waUrl.includes(encodeURIComponent("Fayas")), "Link contains URL-encoded reminder message");
+
+// Test Defaulters Queue Filtering
+const mockDefaulters = [
+  { id: "d-1", studentName: "Risana Fathima", parentName: "Fathima", phone: "9876500001", class: "11", normalizedClass: "11", branch: "ALP", arrearsAmount: 2800, maxDaysOverdue: 45 },
+  { id: "d-2", studentName: "Riswan Ansil", parentName: "Ansil", phone: "9876500002", class: "11", normalizedClass: "11", branch: "MAN", arrearsAmount: 1400, maxDaysOverdue: 19 },
+  { id: "d-3", studentName: "Muhammed Bilal", parentName: "Bilal", phone: "9876500003", class: "10", normalizedClass: "10", branch: "ALP", arrearsAmount: 1000, maxDaysOverdue: 8 }
+];
+
+// Class filter
+const filterByClass11 = filterDefaultersQueue(mockDefaulters, { classGroup: "11" });
+assertEqual(filterByClass11.length, 2, "Filters 2 students in class 11");
+
+// Branch filter
+const filterByBranchMan = filterDefaultersQueue(mockDefaulters, { branch: "MAN" });
+assertEqual(filterByBranchMan.length, 1, "Filters 1 student in MAN branch");
+assertEqual(filterByBranchMan[0].studentName, "Riswan Ansil", "Correct student in MAN branch");
+
+// Days overdue filter
+const filterOverdue15 = filterDefaultersQueue(mockDefaulters, { daysOverdue: 15 });
+assertEqual(filterOverdue15.length, 2, "Filters 2 students overdue by more than 15 days");
+
+const filterOverdue30 = filterDefaultersQueue(mockDefaulters, { daysOverdue: 30 });
+assertEqual(filterOverdue30.length, 1, "Filters 1 student overdue by more than 30 days");
+assertEqual(filterOverdue30[0].studentName, "Risana Fathima", "Risana is overdue by >30 days");
+
+// Min amount filter
+const filterMin2000 = filterDefaultersQueue(mockDefaulters, { minAmount: 2000 });
+assertEqual(filterMin2000.length, 1, "Filters 1 student with min arrears >= 2000");
+
+// Search query filter
+const searchRis = filterDefaultersQueue(mockDefaulters, { searchQuery: "Ris" });
+assertEqual(searchRis.length, 2, "Search matches 2 students with 'Ris'");
+
+// Reminder logging test
+const loggedReminder = await logReminder({
+  studentId: "d-1",
+  channel: "call",
+  sentBy: "admin-1",
+  note: "Spoke to father, promised payment by Friday"
+});
+assertEqual(loggedReminder.studentId, "d-1", "Reminder log stores studentId");
+assertEqual(loggedReminder.channel, "call", "Reminder log stores call channel");
+assert(loggedReminder.note.includes("promised payment"), "Reminder log preserves call note");
+
+// -----------------------------------------------------------------------------
+// 10. Excel Register Importer & Academy Sheet Parity
+// -----------------------------------------------------------------------------
+console.log("\n--- 10. Excel Register Importer & Academy Sheet Parity ---");
+
+// Test date normalizer
+assertEqual(normalizeExcelDateToIso("14-Jul", "07", "2026-2027"), "2026-07-14", "Normalizes '14-Jul' to '2026-07-14'");
+assertEqual(normalizeExcelDateToIso("5-Aug", "08", "2026-2027"), "2026-08-05", "Normalizes '5-Aug' to '2026-08-05'");
+assertEqual(normalizeExcelDateToIso("28-Aug", "07", "2026-2027"), "2026-07-28", "Normalizes '28-Aug' for July to '2026-07-28'");
+
+// Exact sample table from Academy's Excel fee sheet (Class 11 / Plus One)
+const sampleExcelMatrix = [
+  ["SI NO", "NAME", "PHONE", "ADM FEES", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "UNPAID", "REMARK"],
+  [1, "Fayas (grey)", "9876500001", "NIL", "14-Jul", "5-Aug", "7-Sep", "4-Oct", "5-Nov", 0, ""],
+  [2, "Muhammed Afnan", "9876500002", "PAID", "NIL", "NIL", "10-Sep", "5-Oct", "PAID", 0, ""],
+  [3, "Risana Fathima", "9876500003", "NIL", "28-Aug", "28-Aug", "", "9-Oct", "", 2800, ""],
+  [4, "Riswan Ansil", "9876500004", "NIL", "NIL", "14-Sep", "26-Sep", "1-Nov", "", 1400, ""],
+  [5, "Yaseen (red)", "9876500005", "NIL", "28-Aug", "28-Aug", "12-Sep", "NIL", "NIL", 0, "Discontinued in Oct"]
+];
+
+const mockRoster = [
+  { id: "st-fayas", name: "Fayas", class: "11", branch: "ALP" },
+  { id: "st-afnan", name: "Muhammed Afnan", class: "11", branch: "ALP" },
+  { id: "st-risana", name: "Risana Fathima", class: "11", branch: "ALP" },
+  { id: "st-riswan", name: "Riswan Ansil", class: "11", branch: "ALP" },
+  { id: "st-yaseen", name: "Yaseen", class: "11", branch: "ALP" }
+];
+
+const parsedSheet = parseExcelRegisterMatrix(sampleExcelMatrix, {
+  classGroup: "11",
+  academicYear: "2026-2027",
+  studentRoster: mockRoster,
+  defaultMonthlyFee: 1400
+});
+
+assertEqual(parsedSheet.success, true, "Excel register parsed successfully");
+assertEqual(parsedSheet.summary.totalRows, 5, "5 student rows parsed");
+assertEqual(parsedSheet.summary.matchedCount, 5, "All 5 students matched with roster");
+assertEqual(parsedSheet.summary.ambiguousCount, 0, "Zero ambiguous matches");
+assertEqual(parsedSheet.summary.isFullyReconciled, true, "100% of rows mathematically reconciled with Excel unpaid column");
+
+// Student 1: Fayas
+const fayas = parsedSheet.parsedRows[0];
+assertEqual(fayas.cleanName, "Fayas", "Fayas name cleaned");
+assertEqual(fayas.isHighlight, true, "Fayas flagged as highlight from grey text");
+assertEqual(fayas.monthStatuses["2026-07"].date, "2026-07-14", "Fayas July fee paid on 14-Jul");
+assertEqual(fayas.calculatedUnpaid, 0, "Fayas unpaid is 0");
+assertEqual(fayas.isReconciled, true, "Fayas reconciled with Excel 0");
+
+// Student 2: Afnan
+const afnan = parsedSheet.parsedRows[1];
+assertEqual(afnan.admissionPaid, true, "Afnan admission fee marked PAID");
+assertEqual(afnan.monthStatuses["2026-07"].status, "not_applicable", "Afnan July marked NIL (not applicable)");
+assertEqual(afnan.monthStatuses["2026-08"].status, "not_applicable", "Afnan August marked NIL (not applicable)");
+assertEqual(afnan.monthStatuses["2026-11"].importedWithoutDate, true, "Afnan Nov marked imported without date");
+assertEqual(afnan.calculatedUnpaid, 0, "Afnan unpaid is 0");
+
+// Student 3: Risana Fathima
+const risana = parsedSheet.parsedRows[2];
+assertEqual(risana.monthStatuses["2026-09"].status, "due", "Risana September marked due (blank)");
+assertEqual(risana.monthStatuses["2026-11"].status, "due", "Risana November marked due (blank)");
+assertEqual(risana.calculatedUnpaid, 2800, "Risana unpaid calculates to 2800 (2 × 1400)");
+assertEqual(risana.sheetUnpaid, 2800, "Risana matches Excel unpaid column 2800 exactly");
+assertEqual(risana.isReconciled, true, "Risana isReconciled is true");
+
+// Student 4: Riswan Ansil
+const riswan = parsedSheet.parsedRows[3];
+assertEqual(riswan.monthStatuses["2026-07"].status, "not_applicable", "Riswan July marked NIL");
+assertEqual(riswan.monthStatuses["2026-11"].status, "due", "Riswan November marked due (blank)");
+assertEqual(riswan.calculatedUnpaid, 1400, "Riswan unpaid calculates to 1400 (1 × 1400)");
+assertEqual(riswan.sheetUnpaid, 1400, "Riswan matches Excel unpaid column 1400 exactly");
+
+// Student 5: Yaseen
+const yaseen = parsedSheet.parsedRows[4];
+assertEqual(yaseen.planStatus, "left", "Yaseen flagged as left / discontinued");
+assertEqual(yaseen.calculatedUnpaid, 0, "Yaseen unpaid is 0");
+assertEqual(yaseen.isReconciled, true, "Yaseen isReconciled is true");
+
+// Commit Import & Idempotency Test
+const commitRes = await commitExcelRegisterImport({
+  rows: parsedSheet.parsedRows,
+  academicYear: "2026-2027",
+  branch: "ALP",
+  adminId: "admin-1"
+});
+
+assertEqual(commitRes.success, true, "Excel register committed successfully");
+assert(commitRes.createdPayments > 0, "Payments created in ledger");
+assert(commitRes.markedNilCharges > 0, "NIL charges marked in ledger");
+
+// Re-run commit with same rows to verify strict idempotency
+const commitRerunRes = await commitExcelRegisterImport({
+  rows: parsedSheet.parsedRows,
+  academicYear: "2026-2027",
+  branch: "ALP",
+  adminId: "admin-1"
+});
+
+assertEqual(commitRerunRes.createdPayments, 0, "Idempotent re-run created 0 duplicate payments");
+assert(commitRerunRes.skippedPayments > 0, "Idempotent re-run skipped all existing payments");
+
+// -----------------------------------------------------------------------------
+// 11. Exclusion of Disabled Students from Fees Module
+// -----------------------------------------------------------------------------
+console.log("\n--- 11. Exclusion of Disabled Students from Fees Module ---");
+
+const defaultersWithDisabled = [
+  { id: "d-active-1", studentName: "Active Student 1", class: "10", normalizedClass: "10", branch: "ALP", arrearsAmount: 1000, maxDaysOverdue: 10, loginDisabled: false },
+  { id: "d-disabled-1", studentName: "Disabled Student", class: "10", normalizedClass: "10", branch: "ALP", arrearsAmount: 1000, maxDaysOverdue: 15, loginDisabled: true },
+  { id: "d-disabled-2", studentName: "Disabled Student 2", class: "10", normalizedClass: "10", branch: "ALP", arrearsAmount: 1000, maxDaysOverdue: 20, login_disabled: true }
+];
+
+const filteredActiveOnly = filterDefaultersQueue(defaultersWithDisabled);
+assertEqual(filteredActiveOnly.length, 1, "filterDefaultersQueue excludes disabled students");
+assertEqual(filteredActiveOnly[0].id, "d-active-1", "Only active non-disabled student remains in defaulters queue");
+
+const rosterWithDisabled = [
+  { id: "st-active", name: "Rahul Active", class: "10", branch: "ALP", loginDisabled: false },
+  { id: "st-disabled", name: "Fayas", class: "11", branch: "ALP", loginDisabled: true }
+];
+
+const parsedWithDisabledRoster = parseExcelRegisterMatrix(sampleExcelMatrix, {
+  classGroup: "11",
+  academicYear: "2026-2027",
+  studentRoster: rosterWithDisabled,
+  defaultMonthlyFee: 1400
+});
+
+const fayasRow = parsedWithDisabledRoster.parsedRows[0];
+assertEqual(fayasRow.matchStatus, "unmatched", "Disabled student 'Fayas' is not matched from roster");
+
+// -----------------------------------------------------------------------------
+// 12. Class Specificity in Fee Register (e.g. Class 7 vs Class 10)
+// -----------------------------------------------------------------------------
+console.log("\n--- 12. Class Specificity in Fee Register ---");
+
+const regClass7 = await getFeeRegisterData({ classGroup: "7", branch: "ALP" });
+assertEqual(regClass7.classRate, 800, "Class 7 rate is 800");
+assertEqual(regClass7.classGroup, "7", "Class 7 group is '7'");
+assertEqual(regClass7.students.length, 1, "Only Class 7 student returned for Class 7 query");
+assertEqual(regClass7.students[0].name, "Ananya Class 7", "Correct Class 7 student returned");
+
+const regClass10 = await getFeeRegisterData({ classGroup: "10", branch: "ALP" });
+assertEqual(regClass10.classRate, 1000, "Class 10 rate is 1000");
+assertEqual(regClass10.classGroup, "10", "Class 10 group is '10'");
+assertEqual(regClass10.students.length, 1, "Only Class 10 student returned for Class 10 query");
+assertEqual(regClass10.students[0].name, "Aisha Nuha", "Correct Class 10 student returned");
 
 console.log("\n================================================================");
 console.log(`  RESULTS: ${testsPassed} passed, ${testsFailed} failed out of ${testsRun} assertions`);

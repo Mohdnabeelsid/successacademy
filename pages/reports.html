@@ -3,11 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
 <title>Reports — SUCCESS Learning Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/variables.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/variables.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/dashboard.css">
@@ -224,7 +236,7 @@
         <!-- Section 1: Completion & Pending Marks Audit -->
         <div class="card" style="margin-bottom:var(--sp-5); padding:0;">
           <div style="padding:14px 18px; border-bottom:1px solid var(--c-border); font-weight:700; font-size:var(--fs-sm); display:flex; justify-content:space-between; align-items:center;">
-            <span>📋 Marks-Entry Completion &amp; Pending Audit</span>
+            <span>Marks-Entry Completion &amp; Pending Audit</span>
             <span style="font-size:11px; font-weight:600; color:var(--c-text-muted);">Ensures 100% evaluation before publication</span>
           </div>
           <div class="table-wrap" style="border:none;">
@@ -254,7 +266,7 @@
         <!-- Section 2: Consolidated Class Marksheet -->
         <div class="card" style="padding:0;">
           <div style="padding:14px 18px; border-bottom:1px solid var(--c-border); font-weight:700; font-size:var(--fs-sm); display:flex; justify-content:space-between; align-items:center;">
-            <span>🎓 Consolidated Class Marksheet</span>
+            <span>Consolidated Class Marksheet</span>
             <span id="marksheet-class-badge" style="font-size:11px; font-weight:700; color:var(--c-primary); background:var(--c-primary-soft); padding:2px 8px; border-radius:12px;">Select a Class</span>
           </div>
           <div class="table-wrap" style="border:none; max-height:450px; overflow-y:auto;">

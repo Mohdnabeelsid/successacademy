@@ -18,6 +18,7 @@ import { formatLogDate, format12Hour, getISTTodayIso } from "../utils/date-time.
 import { getStudent } from "../services/student-service.js";
 // Fix #10/#11: import shared helpers instead of duplicating them
 import { escapeHtml, getExamTypeBadge } from "../utils/exam-ui.js";
+import { getChartColors, getStandardChartOptions, renderScreenReaderChartTable, registerChartTheme } from "../utils/chart-theme.js";
 
 let student;
 let classExams = [];
@@ -203,7 +204,7 @@ function renderResultsTable() {
         </div>
       </div>
       <button type="button" class="btn btn-primary btn-sm" id="btn-print-banner-rc" style="background:#0FA15D; border-color:#0FA15D; font-weight:700;">
-        📄 Print Official Report Card
+        Print Official Report Card
       </button>
     </div>
   `;
@@ -239,7 +240,7 @@ function renderResultsTable() {
           <td><span class="badge badge-warning" style="background:#FEF2F2; color:#DC2626; border:1px solid #FCA5A5;">Absent</span></td>
           <td><span style="color:var(--c-danger); font-weight:700; font-size:11px;">ABSENT</span></td>
           <td style="text-align:right;">
-            <button class="btn btn-ghost btn-sm" data-view-rc="${escapeHtml(examTitle)}" style="padding:4px 8px; color:var(--c-primary); font-weight:600;">📄 Scorecard</button>
+            <button class="btn btn-ghost btn-sm" data-view-rc="${escapeHtml(examTitle)}" style="padding:4px 8px; color:var(--c-primary); font-weight:600;">Scorecard</button>
           </td>
         </tr>`;
       }
@@ -264,11 +265,11 @@ function renderResultsTable() {
         <td><span class="badge" style="background:${res.colorHex}18; color:${res.colorHex}; border:1px solid ${res.colorHex}44; font-weight:800;">${res.grade}</span></td>
         <td>
           ${res.passed
-            ? '<span class="badge badge-success" style="font-size:11px;">Passed ✓</span>'
+            ? '<span class="badge badge-success" style="font-size:11px;">Passed</span>'
             : '<span class="badge badge-danger" style="font-size:11px;">Needs Focus</span>'}
         </td>
         <td style="text-align:right;">
-          <button class="btn btn-ghost btn-sm" data-view-rc="${escapeHtml(examTitle)}" style="padding:4px 8px; color:var(--c-primary); font-weight:600;">📄 Scorecard</button>
+          <button class="btn btn-ghost btn-sm" data-view-rc="${escapeHtml(examTitle)}" style="padding:4px 8px; color:var(--c-primary); font-weight:600;">Scorecard</button>
         </td>
       </tr>`;
     })
@@ -343,6 +344,7 @@ function renderTrendChart() {
 
   document.getElementById("chart-summary-badge").textContent = `${graded.length} Test(s) Tracked`;
 
+  const chartColors = getChartColors();
   trendChartInstance = new Chart(ctx, {
     type: "line",
     data: {
@@ -351,11 +353,11 @@ function renderTrendChart() {
         {
           label: "Score Percentage (%)",
           data: graded.map((g) => g.pct.toFixed(1)),
-          borderColor: "#0FA15D",
-          backgroundColor: "rgba(15, 161, 93, 0.12)",
+          borderColor: chartColors.primary,
+          backgroundColor: "rgba(16, 168, 115, 0.12)",
           fill: true,
           tension: 0.35,
-          pointBackgroundColor: "#0FA15D",
+          pointBackgroundColor: chartColors.primary,
           pointBorderColor: "#fff",
           pointRadius: 5,
           pointHoverRadius: 7
@@ -363,21 +365,13 @@ function renderTrendChart() {
       ]
     },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: {
-        y: {
-          min: 0,
-          max: 100,
-          ticks: {
-            stepSize: 20,
-            callback: (val) => `${val}%`
-          }
-        },
-        x: {
-          grid: { display: false }
-        }
-      },
+      ...getStandardChartOptions({
+        showLegend: false,
+        yMin: 0,
+        yMax: 100,
+        stepSize: 20,
+        yCallback: (val) => `${val}%`
+      }),
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -386,6 +380,23 @@ function renderTrendChart() {
           }
         }
       }
+    }
+  });
+
+  const canvasEl = document.getElementById("student-trend-chart");
+  if (canvasEl) {
+    renderScreenReaderChartTable(
+      canvasEl,
+      ["Exam Title", "Score (%)", "Marks Obtained"],
+      graded.map((g) => [g.label, `${g.pct.toFixed(1)}%`, `${g.marksObtained}/${g.maxMarks}`]),
+      "Chronological Student Exam Performance Trend"
+    );
+  }
+
+  registerChartTheme(trendChartInstance, (chart, colors) => {
+    if (chart.data?.datasets?.[0]) {
+      chart.data.datasets[0].borderColor = colors.primary;
+      chart.data.datasets[0].pointBackgroundColor = colors.primary;
     }
   });
 }
@@ -683,7 +694,7 @@ function onExamSelectionChange(selectedTitle) {
         const res = calculateGrade(val, maxMarks, { passingMarks: passMarks });
         if (res.status === "Error") {
           input.style.borderColor = "var(--c-danger)";
-          gradeCell.innerHTML = `<span class="badge badge-danger" title="${escapeHtml(res.error || '')}">⚠️ ${res.error?.includes("exceed") ? "Exceeds Max" : "Invalid"}</span>`;
+          gradeCell.innerHTML = `<span class="badge badge-danger" title="${escapeHtml(res.error || '')}">${res.error?.includes("exceed") ? "Exceeds Max" : "Invalid"}</span>`;
         } else {
           input.style.borderColor = "";
           const passLabel = res.passed

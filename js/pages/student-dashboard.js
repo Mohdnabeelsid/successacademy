@@ -93,7 +93,7 @@ let student;
       try {
         await addStudyLog(student.id, {
           date: document.getElementById("leave-date").value,
-          subject: "⚠️ Inability to Study / Leave",
+          subject: "Inability to Study / Leave",
           durationMinutes: 0,
           chapter: document.getElementById("leave-reason").value,
           notes: document.getElementById("leave-notes").value,
@@ -152,7 +152,7 @@ let student;
 async function refreshData() {
   const logs = await getStudentLogs(student.id);
 
-  document.getElementById("stat-streak").textContent = `${calcStreak(logs)} 🔥`;
+  document.getElementById("stat-streak").textContent = `${calcStreak(logs)} days`;
   document.getElementById("stat-weekly").textContent = `${calcWeeklyHours(logs)} hrs`;
   document.getElementById("stat-monthly").textContent = `${calcMonthlyHours(logs)} hrs`;
   document.getElementById("stat-total").textContent = `${calcTotalHours(logs)} hrs`;
@@ -167,10 +167,10 @@ async function refreshData() {
           const isLeave = Number(l.durationMinutes) === 0 || (l.subject && l.subject.includes("Leave"));
           const badge = isLeave
             ? '<span class="badge badge-warning" style="background:#FFFBEB; color:#D97706; border:1px solid #FCD34D;">Leave / No Study</span>'
-            : '<span class="badge badge-success">Logged ✓</span>';
+            : '<span class="badge badge-success">Logged</span>';
 
           const title = isLeave
-            ? `⚠️ ${l.chapter || "Inability Reported"}`
+            ? `${l.chapter || "Inability Reported"}`
             : `${l.subject} · ${l.durationMinutes} min`;
 
           const subtitle = isLeave
@@ -294,7 +294,13 @@ async function checkFeeAlert(studentObj) {
       if (banner) banner.style.display = "block";
       if (txt) {
         const monthStr = formatMonthYear(feeStatus.currentMonthKey);
-        txt.textContent = `Your tuition fee of ₹${feeStatus.expectedMonthlyFee} for ${monthStr} is due (${feeStatus.daysPastDue} day${feeStatus.daysPastDue === 1 ? "" : "s"} past the 5th). Please pay at the office via Cash or UPI.`;
+        const outstanding = Number(feeStatus.outstanding) || feeStatus.expectedMonthlyFee;
+        const overdueCount = (feeStatus.overdueMonths || []).length;
+        if (outstanding > feeStatus.expectedMonthlyFee && overdueCount > 1) {
+          txt.textContent = `You have total outstanding fees of ₹${outstanding.toLocaleString("en-IN")} across ${overdueCount} months (${monthStr} is due). Please clear at the office via Cash or UPI.`;
+        } else {
+          txt.textContent = `Your tuition fee of ₹${feeStatus.expectedMonthlyFee.toLocaleString("en-IN")} for ${monthStr} is due (${feeStatus.daysPastDue} day${feeStatus.daysPastDue === 1 ? "" : "s"} past the 5th). Please pay at the office via Cash or UPI.`;
+        }
       }
     }
   } catch (err) {

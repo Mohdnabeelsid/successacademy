@@ -4,12 +4,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Dashboard — SUCCESS Learning Log</title>
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
+  <title>Admin Dashboard — SUCCESS ACADEMY</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap"
     rel="stylesheet">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="../css/variables.css">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
@@ -50,54 +62,167 @@
             WhatsApp Reminders
           </button>
           <a href="study-log-management.html" class="btn btn-primary btn-sm">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:2px;"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             Review Logs
           </a>
         </div>
       </header>
 
       <div class="page-body">
-        <!-- Compact Attendance Summary -->
-        <div class="card" style="margin-bottom: var(--sp-4); padding: var(--sp-4) var(--sp-6);">
-          <div class="flex items-center justify-between" style="flex-wrap:wrap; gap:16px;">
+        <!-- Front-Desk Quick Action Launcher -->
+        <nav class="quick-actions-bar" aria-label="Front-desk shortcuts">
+          <a href="attendance-management.html" class="quick-action-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+            Mark Attendance
+          </a>
+          <a href="fee-management.html" class="quick-action-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            Record Fee Payment
+          </a>
+          <a href="student-management.html" class="quick-action-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            Add Student
+          </a>
+          <a href="nextgen-management.html" class="quick-action-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            NEXTGEN Sessions
+          </a>
+        </nav>
+
+        <!-- Prospective Parent Enquiries Strip (Migration 012) -->
+        <div id="enquiries-strip" class="card card--interactive enquiries-strip" role="region" aria-label="Prospective Parent Admission Enquiries">
+          <div class="attention-strip-inner">
             <div class="flex items-center gap-3">
-              <div style="width:40px; height:40px; border-radius:var(--r-md); background:var(--c-primary-soft); color:var(--c-primary); display:flex; align-items:center; justify-content:center;">
+              <div class="enquiries-strip-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="attention-strip-title">New Admission Enquiries</h3>
+                  <span class="badge badge-primary" id="enquiries-count-badge">0 New</span>
+                </div>
+                <div class="attention-strip-sub" id="enquiries-sub-text">Prospective parents have submitted enquiries on the landing page awaiting contact.</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm u-hidden" id="enquiries-whatsapp-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984 0 1.762.459 3.48 1.332 5.001l-1.416 5.169 5.291-1.387c1.464.798 3.118 1.218 4.78 1.218h.004c5.506 0 9.99-4.479 9.991-9.985 0-2.668-1.039-5.176-2.926-7.062-1.886-1.887-4.394-2.936-7.066-2.938zm5.952 14.161c-.248.694-1.446 1.332-1.996 1.411-.5.072-1.154.103-3.342-.782-2.798-1.131-4.605-3.974-4.745-4.161-.139-.187-1.137-1.517-1.137-2.893 0-1.376.72-2.054.978-2.336.257-.282.56-.352.747-.352.187 0 .373.002.535.01.173.008.405-.065.633.482.235.565.798 1.944.868 2.086.07.142.117.307.023.493-.093.187-.14.305-.28.468-.14.164-.294.366-.42.492-.14.14-.286.294-.123.574.164.28 0.727 1.202 1.56 1.943 1.071.954 1.975 1.25 2.255 1.39.28.14.444.117.607-.07.164-.187.7-0.817.887-1.097.187-.28.373-.233.63-.14.257.093 1.633.77 1.913.91.28.14.467.21.537.327.07.117.07.676-.178 1.37z" />
+                </svg>
+                Contact via WhatsApp
+              </a>
+              <button type="button" class="btn btn-primary btn-sm" id="enquiries-action-btn">
+                View Enquiries &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEXTGEN Live Session Strip -->
+        <div id="nextgen-strip" class="card card--interactive nextgen-live-strip" role="region" aria-label="NEXTGEN Session Status">
+          <div class="attention-strip-inner">
+            <div class="flex items-center gap-3">
+              <div class="nextgen-live-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="attention-strip-title" id="nextgen-title">NEXTGEN Live Session</h3>
+                  <span class="nextgen-live-badge" id="nextgen-badge">
+                    <span class="nextgen-pulse-dot"></span> Live Now
+                  </span>
+                </div>
+                <div class="attention-strip-sub" id="nextgen-meta">Online student development session in progress.</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <a href="nextgen-management.html" class="btn btn-secondary btn-sm" id="nextgen-action-btn">
+                Session Control &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Attention Strip: Pending Study Logs -->
+        <div id="attention-strip" class="card card--interactive attention-strip" role="region" aria-label="Pending Review Alert">
+          <div class="attention-strip-inner">
+            <div class="flex items-center gap-3">
+              <div class="attention-strip-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="attention-strip-title">Pending Review Required</h3>
+                  <span class="badge badge-warning" id="attention-pending-badge">0 Logs</span>
+                </div>
+                <div class="attention-strip-sub">Unapproved student study logs require review to maintain student streaks.</div>
+              </div>
+            </div>
+            <a href="study-log-management.html" class="btn btn-primary btn-sm">
+              Review Study Logs &rarr;
+            </a>
+          </div>
+        </div>
+
+        <!-- Today's Attendance Summary -->
+        <div class="card att-summary-card" role="region" aria-label="Today's Attendance Overview">
+          <div class="att-summary-inner">
+            <div class="att-summary-brand-group">
+              <div class="att-summary-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>
                 </svg>
               </div>
               <div>
-                <h3 style="margin:0; font-size:var(--fs-base); font-weight:700;">Today's Attendance</h3>
-                <div style="font-size:var(--fs-xs); color:var(--c-text-muted);" id="att-summary-branch">Mannancherry Campus</div>
+                <h3 class="att-summary-title">Today's Attendance</h3>
+                <div class="flex items-center gap-2">
+                  <div class="att-summary-sub" id="att-summary-branch">Mannancherry Campus</div>
+                  <!-- Campus Switcher for Super Admins -->
+                  <div class="campus-switcher u-hidden" id="campus-switcher" role="group" aria-label="Filter by campus">
+                    <button type="button" class="campus-pill active" data-branch="ALL">All</button>
+                    <button type="button" class="campus-pill" data-branch="MAN">Mannancherry</button>
+                    <button type="button" class="campus-pill" data-branch="ALP">Alappuzha</button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="flex items-center gap-6" style="flex-wrap:wrap;">
-              <div>
-                <div style="font-size:var(--fs-2xs); text-transform:uppercase; font-weight:700; color:var(--c-text-muted); letter-spacing:0.05em;">Today's Sessions</div>
-                <div style="font-size:var(--fs-lg); font-weight:800; color:var(--c-text);" id="stat-att-today-sessions">—</div>
+            <div class="att-metrics-cluster">
+              <div class="att-metric-unit">
+                <div class="att-metric-label">Today's Sessions</div>
+                <div class="att-metric-value" id="stat-att-today-sessions">—</div>
               </div>
-              <div style="width:1px; height:28px; background:var(--c-border);"></div>
-              <div>
-                <div style="font-size:var(--fs-2xs); text-transform:uppercase; font-weight:700; color:var(--c-success); letter-spacing:0.05em;">Present</div>
-                <div style="font-size:var(--fs-lg); font-weight:800; color:var(--c-success);" id="stat-att-today-present">—</div>
+              <div class="att-divider" aria-hidden="true"></div>
+              <div class="att-metric-unit">
+                <div class="att-metric-label metric-present">Present</div>
+                <div class="att-metric-value metric-present" id="stat-att-today-present">—</div>
               </div>
-              <div style="width:1px; height:28px; background:var(--c-border);"></div>
-              <div>
-                <div style="font-size:var(--fs-2xs); text-transform:uppercase; font-weight:700; color:var(--c-danger); letter-spacing:0.05em;">Absent</div>
-                <div style="font-size:var(--fs-lg); font-weight:800; color:var(--c-danger);" id="stat-att-today-absent">—</div>
+              <div class="att-divider" aria-hidden="true"></div>
+              <div class="att-metric-unit">
+                <div class="att-metric-label metric-absent">Absent</div>
+                <div class="att-metric-value metric-absent" id="stat-att-today-absent">—</div>
               </div>
-              <div style="width:1px; height:28px; background:var(--c-border);"></div>
-              <div>
-                <div style="font-size:var(--fs-2xs); text-transform:uppercase; font-weight:700; color:var(--c-primary); letter-spacing:0.05em;">Attendance Rate</div>
-                <div style="font-size:var(--fs-lg); font-weight:800; color:var(--c-primary);" id="stat-att-overall-rate">—</div>
+              <div class="att-divider" aria-hidden="true"></div>
+              <div class="att-metric-unit">
+                <div class="att-metric-label metric-rate">Attendance Rate</div>
+                <div class="att-metric-value metric-rate" id="stat-att-overall-rate">—</div>
               </div>
-              <a href="attendance-management.html" class="btn btn-ghost btn-sm" style="font-size:var(--fs-xs); font-weight:700; border-color:var(--c-border);">
-                Manage Attendance →
+              <a href="attendance-management.html" class="btn btn-ghost btn-sm att-manage-btn">
+                Manage Attendance &rarr;
               </a>
             </div>
           </div>
         </div>
+
+        <!-- 4 Primary KPI Stat Cards -->
         <div class="stat-grid">
           <div class="card card-stat">
             <div class="stat-label">Total Students</div>
@@ -117,28 +242,29 @@
           </div>
         </div>
 
+        <!-- 2-Column Split: Pending Logs & Mini Leaderboard -->
         <div class="grid-2">
           <div class="card">
-            <div class="flex items-center justify-between" style="margin-bottom:var(--sp-4);">
+            <div class="dashboard-card-title-row">
               <h3>Pending Study Logs</h3>
-              <a href="study-log-management.html"
-                style="font-size:var(--fs-xs);color:var(--c-primary);font-weight:600;">View all →</a>
+              <a href="study-log-management.html" class="dashboard-link-view-all">View all &rarr;</a>
             </div>
             <div class="table-wrap">
-              <table>
+              <table aria-label="Pending student study logs">
+                <caption class="sr-only">Pending study logs awaiting administrative verification</caption>
                 <thead>
                   <tr>
-                    <th>Student</th>
-                    <th>Date</th>
-                    <th>Subject</th>
-                    <th>Duration</th>
-                    <th>Status</th>
+                    <th scope="col">Student</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Duration</th>
+                    <th scope="col">Status</th>
                   </tr>
                 </thead>
-                <tbody id="pending-table-body">
+                <tbody id="pending-table-body" aria-live="polite">
                   <tr>
                     <td colspan="5">
-                      <div class="empty-state">Loading…</div>
+                      <div class="skeleton skeleton-table-cell"></div>
                     </td>
                   </tr>
                 </tbody>
@@ -147,8 +273,15 @@
           </div>
 
           <div class="card">
-            <h3 style="margin-bottom:var(--sp-4);">Top Streaks This Week</h3>
-            <div id="leaderboard-mini"></div>
+            <div class="dashboard-card-title-row">
+              <h3>Top Streaks This Week</h3>
+              <span class="badge badge-success">Consistent Learners</span>
+            </div>
+            <div id="leaderboard-mini" aria-live="polite">
+              <div class="skeleton skeleton-streak-row"></div>
+              <div class="skeleton skeleton-streak-row"></div>
+              <div class="skeleton skeleton-streak-row"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -156,25 +289,26 @@
   </div>
 
   <!-- WhatsApp Class Reminder Broadcast Modal -->
-  <div class="modal-overlay" id="whatsapp-modal" role="dialog" aria-modal="true">
-    <div class="modal" style="max-width:700px; width:90%;">
+  <div class="modal-overlay" id="whatsapp-modal" role="dialog" aria-modal="true" aria-labelledby="wa-modal-title">
+    <div class="modal wa-modal-dialog">
       <div class="modal-header">
         <div class="flex items-center gap-2">
-          <div
-            style="background:#25D366; color:#fff; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;">
+          <div class="wa-modal-icon-badge" aria-hidden="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
               <path
                 d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984 0 1.762.459 3.48 1.332 5.001l-1.416 5.169 5.291-1.387c1.464.798 3.118 1.218 4.78 1.218h.004c5.506 0 9.99-4.479 9.991-9.985 0-2.668-1.039-5.176-2.926-7.062-1.886-1.887-4.394-2.936-7.066-2.938zm5.952 14.161c-.248.694-1.446 1.332-1.996 1.411-.5.072-1.154.103-3.342-.782-2.798-1.131-4.605-3.974-4.745-4.161-.139-.187-1.137-1.517-1.137-2.893 0-1.376.72-2.054.978-2.336.257-.282.56-.352.747-.352.187 0 .373.002.535.01.173.008.405-.065.633.482.235.565.798 1.944.868 2.086.07.142.117.307.023.493-.093.187-.14.305-.28.468-.14.164-.294.366-.42.492-.14.14-.286.294-.123.574.164.28 0.727 1.202 1.56 1.943 1.071.954 1.975 1.25 2.255 1.39.28.14.444.117.607-.07.164-.187.7-0.817.887-1.097.187-.28.373-.233.63-.14.257.093 1.633.77 1.913.91.28.14.467.21.537.327.07.117.07.676-.178 1.37z" />
             </svg>
           </div>
-          <h3 style="margin:0;">WhatsApp Class Reminder</h3>
+          <h3 id="wa-modal-title" class="m-0">WhatsApp Class Reminder</h3>
         </div>
-        <button class="btn-icon" id="close-wa-modal" aria-label="Close modal">✕</button>
+        <button class="btn-icon" id="close-wa-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
-      <div class="modal-body" style="padding-top:0;">
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:var(--sp-4);">
-          <div class="field" style="margin:0;">
+      <div class="modal-body">
+        <div class="wa-modal-grid-fields">
+          <div class="field">
             <label for="wa-class-select">Select Class</label>
             <select id="wa-class-select">
               <option value="">All Classes</option>
@@ -190,27 +324,23 @@
               <option value="12 Commerce">Class 12 Commerce</option>
             </select>
           </div>
-          <div class="field" style="margin:0;">
+          <div class="field">
             <label for="wa-date-input">Select Date</label>
             <input type="date" id="wa-date-input">
           </div>
         </div>
 
-        <div class="card"
-          style="padding:12px 16px; background:var(--surface-1); margin-bottom:var(--sp-4); display:flex; justify-content:space-between; align-items:center;">
+        <div class="wa-count-summary-card">
           <div>
-            <div style="font-size:var(--fs-xs); color:var(--c-text-muted); text-transform:uppercase;">Non-Submitting
-              Students</div>
-            <div id="wa-count-label" style="font-size:var(--fs-md); font-weight:700; color:var(--c-danger);">
-              Calculating...</div>
+            <div class="wa-count-label-sub">Non-Submitting Students</div>
+            <div id="wa-count-label" class="wa-count-val">Calculating...</div>
           </div>
-          <div id="wa-missing-names-pill" style="font-size:var(--fs-xs); color:var(--c-text-secondary);"></div>
+          <div id="wa-missing-names-pill" class="badge badge-ghost"></div>
         </div>
 
         <div class="field">
           <label for="wa-message-template">Message Template (Customizable)</label>
-          <textarea id="wa-message-template" rows="5"
-            style="width:100%; font-family:inherit; font-size:var(--fs-xs); padding:10px; border:1px solid var(--c-border); border-radius:var(--r-md); background:var(--surface-0);">📢 *SUCCESS ACADEMY — STUDY LOG REMINDER*
+          <textarea id="wa-message-template" rows="5" class="wa-textarea">📢 *SUCCESS ACADEMY — STUDY LOG REMINDER*
 *Class:* {class}
 *Date:* {date}
 
@@ -220,28 +350,73 @@ Dear Parents, the following {count} student(s) have NOT submitted their study lo
 
 ⚠️ *Please ensure your child logs their study hours today.*
 Thank you!</textarea>
-          <div style="font-size:11px; color:var(--c-text-subtle); margin-top:4px;">Placeholders available:
-            <code>{class}</code>, <code>{date}</code>, <code>{count}</code>, <code>{student_list}</code></div>
-        </div>
-
-        <div class="field">
-          <label>Generated WhatsApp Message Preview</label>
-          <div id="wa-message-preview"
-            style="white-space:pre-wrap; background:#DCF8C6; color:#075E54; font-family:inherit; font-size:var(--fs-xs); padding:12px; border-radius:var(--r-md); border:1px solid #C2E7B0; max-height:140px; overflow-y:auto;">
+          <div class="wa-help-text">Placeholders available:
+            <code>{class}</code>, <code>{date}</code>, <code>{count}</code>, <code>{student_list}</code>
           </div>
         </div>
 
-        <div class="flex justify-between items-center" style="margin-top:var(--sp-4); gap:12px; flex-wrap:wrap;">
+        <div class="field">
+          <label id="wa-preview-label">Generated WhatsApp Message Preview</label>
+          <div id="wa-message-preview" class="wa-preview-box" aria-labelledby="wa-preview-label" role="region"></div>
+        </div>
+
+        <div class="wa-footer-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="wa-copy-btn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             Copy Message
           </button>
           <button type="button" class="btn btn-whatsapp btn-sm" id="wa-send-btn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="margin-right:4px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984 0 1.762.459 3.48 1.332 5.001l-1.416 5.169 5.291-1.387c1.464.798 3.118 1.218 4.78 1.218h.004c5.506 0 9.99-4.479 9.991-9.985 0-2.668-1.039-5.176-2.926-7.062-1.886-1.887-4.394-2.936-7.066-2.938zm5.952 14.161c-.248.694-1.446 1.332-1.996 1.411-.5.072-1.154.103-3.342-.782-2.798-1.131-4.605-3.974-4.745-4.161-.139-.187-1.137-1.517-1.137-2.893 0-1.376.72-2.054.978-2.336.257-.282.56-.352.747-.352.187 0 .373.002.535.01.173.008.405-.065.633.482.235.565.798 1.944.868 2.086.07.142.117.307.023.493-.093.187-.14.305-.28.468-.14.164-.294.366-.42.492-.14.14-.286.294-.123.574.164.28 0.727 1.202 1.56 1.943 1.071.954 1.975 1.25 2.255 1.39.28.14.444.117.607-.07.164-.187.7-0.817.887-1.097.187-.28.373-.233.63-.14.257.093 1.633.77 1.913.91.28.14.467.21.537.327.07.117.07.676-.178 1.37z" />
             </svg>
             Send to Class WhatsApp Group
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enquiries Modal / Flyout for Quick Follow-up -->
+  <div class="modal-overlay" id="enquiries-modal" role="dialog" aria-modal="true" aria-labelledby="enquiries-modal-title">
+    <div class="modal wa-modal-dialog">
+      <div class="modal-header">
+        <div class="flex items-center gap-2">
+          <div class="enquiries-strip-icon enquiries-icon-sm" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </div>
+          <h3 id="enquiries-modal-title" class="m-0">Admission Enquiries (Landing Page)</h3>
+        </div>
+        <button class="btn-icon" id="close-enquiries-modal" aria-label="Close enquiries modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-intro-text">
+          Direct enquiries received from prospective parents on the official website. Contact them promptly to schedule an institutional visit or orientation.
+        </p>
+        <div class="table-wrap">
+          <table aria-label="Prospective parent admission enquiries">
+            <thead>
+              <tr>
+                <th scope="col">Student &amp; Class</th>
+                <th scope="col">Parent Name</th>
+                <th scope="col">Phone / WhatsApp</th>
+                <th scope="col">Campus</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="enquiries-table-body">
+              <tr>
+                <td colspan="6">
+                  <div class="skeleton skeleton-table-cell"></div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

@@ -150,8 +150,8 @@ assertThrows(() => normalizeIndianPhone("", true), "required", "Empty phone reje
 // --------------------------------------------------------------------------
 console.log("▶ Section 3: Check-in & Session Input Validation");
 
-assertEqual(ALLOWED_CLASSES.length, 5, "ALLOWED_CLASSES has 5 classes (8 to 12)");
-assert(ALLOWED_CLASSES.includes(8) && ALLOWED_CLASSES.includes(12), "Classes 8 and 12 are in allowed set");
+assertEqual(ALLOWED_CLASSES.length, 8, "ALLOWED_CLASSES has 8 classes (5 to 12)");
+assert(ALLOWED_CLASSES.includes(5) && ALLOWED_CLASSES.includes(12), "Classes 5 and 12 are in allowed set");
 
 // validateCheckInInput
 const validCheckin = validateCheckInInput({
@@ -172,10 +172,10 @@ assertThrows(() => validateCheckInInput({
 
 assertThrows(() => validateCheckInInput({
   student_name: "Aparna",
-  class_level: 7,
+  class_level: 4,
   school_name: "St. Joseph's",
   phone: "9847123456"
-}, { throwOnError: true }), "class", "Class 7 rejected");
+}, { throwOnError: true }), "class", "Class 4 rejected (outside 5-12)");
 
 assertThrows(() => validateCheckInInput({
   student_name: "Aparna",

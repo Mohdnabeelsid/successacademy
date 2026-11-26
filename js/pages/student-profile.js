@@ -209,7 +209,7 @@ function initAdmissionFrameStudio(student) {
   if (savedFrameData) {
     if (savedStatusEl) savedStatusEl.style.display = "block";
     if (viewSavedBtn) viewSavedBtn.style.display = "inline-flex";
-    if (openModalBtn) openModalBtn.textContent = "✨ Edit / Regenerate Frame";
+    if (openModalBtn) openModalBtn.textContent = "Edit / Regenerate Frame";
   }
 
   // Restore saved student photo if previously stored
@@ -464,9 +464,9 @@ function initAdmissionFrameStudio(student) {
     // Update hero card on profile page
     if (savedStatusEl) savedStatusEl.style.display = "block";
     if (viewSavedBtn) viewSavedBtn.style.display = "inline-flex";
-    if (openModalBtn) openModalBtn.textContent = "✨ Edit / Regenerate Frame";
+    if (openModalBtn) openModalBtn.textContent = "Edit / Regenerate Frame";
 
-    toast.success("Your SUCCESS Admission Frame is ready! 🎉");
+    toast.success("Your SUCCESS Admission Frame is ready!");
   });
 
   // Download Frame Button

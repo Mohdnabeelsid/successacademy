@@ -193,7 +193,7 @@ function renderEntries() {
 
     timetableListContainer.innerHTML = `
       <div class="card" style="text-align:center; padding:48px 16px; color:var(--c-text-muted);">
-        <div style="font-size:32px; margin-bottom:8px;">📅</div>
+        <div style="margin-bottom:8px; color:var(--c-primary);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
         <div style="font-weight:700; font-size:14px; color:var(--c-text);">${escapeHtml(msg)}</div>
         <div style="font-size:11px; margin-top:4px;">${escapeHtml(sub)}</div>
       </div>

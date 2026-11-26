@@ -4,16 +4,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
   <title>Exams & Assessments — SUCCESS Learning Log</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="../css/variables.css">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/dashboard.css">
   <!-- Chart.js for responsive analytics graphs -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 
@@ -153,7 +165,7 @@
           <h3 id="exam-modal-title">Schedule New Exam</h3>
           <div class="topbar-sub">Configure classes, subjects, maximum marks & passing marks</div>
         </div>
-        <button class="modal-close" id="close-exam-modal" aria-label="Close modal">✕</button>
+        <button class="modal-close" id="close-exam-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <form id="exam-form">
         <input type="hidden" id="exam-id">
@@ -283,7 +295,7 @@
           <button type="button" class="btn btn-ghost" id="cancel-exam-modal">Cancel</button>
           <div class="flex gap-2">
             <button type="button" class="btn btn-secondary" id="preview-exam-grade-scale-btn">
-              📊 View Grading Scale
+              View Grading Scale
             </button>
             <button type="submit" class="btn btn-primary" id="save-exam-btn">Schedule Exam(s)</button>
           </div>
@@ -300,21 +312,21 @@
           <h3 id="marks-modal-title">Record & Synchronize Marks</h3>
           <div class="topbar-sub" id="marks-modal-sub">—</div>
         </div>
-        <button class="modal-close" id="close-marks-modal" aria-label="Close modal">✕</button>
+        <button class="modal-close" id="close-marks-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
 
       <div style="padding:10px 14px; background:var(--surface-1); border-radius:var(--r-md); margin-bottom:var(--sp-3); display:flex; justify-content:space-between; align-items:center; border:1px solid var(--c-border); flex-shrink:0; flex-wrap:wrap; gap:10px;">
         <div class="flex items-center gap-2" style="font-size:var(--fs-xs);">
           <span id="marks-modal-status-badge" class="badge-exam-status status-scheduled">Scheduled</span>
           <span id="marks-modal-publish-badge" class="badge-unpublished">Unpublished</span>
-          <span style="color:var(--c-text-secondary); margin-left:6px;">🔒 Finalizing locks marks to protect academic integrity.</span>
+          <span style="color:var(--c-text-secondary); margin-left:6px;">Finalizing locks marks to protect academic integrity.</span>
         </div>
         <div class="flex items-center gap-2">
           <div id="marks-quick-stats" style="font-size:var(--fs-xs); font-weight:700; color:var(--c-primary); background:var(--surface-0); padding:4px 10px; border-radius:var(--r-sm); border:1px solid var(--c-border);">
             Graded: 0 / 0
           </div>
           <button type="button" class="btn btn-ghost btn-xs" id="filter-missing-marks-btn" style="border:1px solid var(--c-border); font-size:11px;">
-            ⚠️ Missing Only
+            Missing Only
           </button>
         </div>
       </div>
@@ -372,7 +384,7 @@
           <h3 id="analytics-title">Class Exam Analytics</h3>
           <div class="topbar-sub" id="analytics-sub">—</div>
         </div>
-        <button class="modal-close" id="close-analytics-modal" aria-label="Close modal">✕</button>
+        <button class="modal-close" id="close-analytics-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
 
       <!-- Stats Cards -->
@@ -453,7 +465,7 @@
             Automatic integer boundary and percentage mapping tailored to subject total marks.
           </div>
         </div>
-        <button class="modal-close" id="close-grade-scale-modal" aria-label="Close modal">✕</button>
+        <button class="modal-close" id="close-grade-scale-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
 
       <!-- Controls & Quick Presets -->
@@ -539,7 +551,7 @@
             <div class="topbar-sub" id="wa-exam-modal-sub" style="font-size:var(--fs-xs);">Custom announcement with ranked scores &amp; percentages</div>
           </div>
         </div>
-        <button class="modal-close" id="close-wa-exam-modal" aria-label="Close modal">✕</button>
+        <button class="modal-close" id="close-wa-exam-modal" aria-label="Close modal"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
 
       <div style="flex:1; overflow-y:auto; padding:var(--sp-4) 0; display:flex; flex-direction:column; gap:var(--sp-3);">

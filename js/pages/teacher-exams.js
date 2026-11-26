@@ -287,7 +287,7 @@ function updateExamStatusUI() {
   if (examStatusBadge) {
     examStatusBadge.style.display = "inline-block";
     if (isCompleted) {
-      examStatusBadge.textContent = "✓ Finalized & Locked";
+      examStatusBadge.textContent = "Finalized & Locked";
       examStatusBadge.className = "badge badge-success";
     } else {
       examStatusBadge.textContent = "Draft / In Progress";
@@ -301,7 +301,7 @@ function updateExamStatusUI() {
 
   if (finalizeMarksBtn) {
     if (isCompleted) {
-      finalizeMarksBtn.textContent = "✓ Finalized";
+      finalizeMarksBtn.textContent = "Finalized";
       finalizeMarksBtn.disabled = true;
     } else {
       finalizeMarksBtn.textContent = "Finalize & Submit";
@@ -449,7 +449,7 @@ function renderTable() {
         </td>
         <td style="text-align:right;">
           <button type="button" class="btn btn-ghost btn-xs send-wa-btn" data-id="${s.id}" title="Share Result on WhatsApp" style="color:#0FA15D;">
-            📲 Share
+            Share
           </button>
         </td>
       </tr>

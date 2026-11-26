@@ -3,12 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071a17">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <link rel="apple-touch-icon" href="../assets/logo.png">
 <title>Class Attendance — SUCCESS Learning Log</title>
 <script>window.location.replace("teacher-timetable.html");</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/variables.css">
+  <script>
+    (function() {
+      try {
+        var s = localStorage.getItem('sa-theme');
+        var t = s === 'dark' || s === 'light' ? s : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/variables.css">
 <link rel="stylesheet" href="../css/base.css">
 <link rel="stylesheet" href="../css/components.css">
 <link rel="stylesheet" href="../css/dashboard.css">
@@ -113,10 +125,10 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--sp-3); flex-wrap:wrap; gap:10px;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-ghost btn-sm" id="mark-all-present-btn">
-            ✓ Mark All Present
+            Mark All Present
           </button>
           <button type="button" class="btn btn-ghost btn-sm" id="mark-all-absent-btn" style="color:var(--c-danger);">
-            ✕ Mark All Absent
+            Mark All Absent
           </button>
           <input type="text" id="roster-search-input" placeholder="Search student name / adm no..." style="font-size:12px; padding:6px 10px; border:1px solid var(--c-border); border-radius:var(--r-sm); min-width:210px;">
           <span id="roster-count-badge" class="badge" style="background:var(--surface-2); font-size:11px;">0 Students</span>
@@ -158,7 +170,7 @@
       <!-- Recent Attendance History Card -->
       <div class="card" style="padding:16px 20px;">
         <div class="flex items-center justify-between" style="margin-bottom:var(--sp-2);">
-          <h3 style="margin:0; font-size:var(--fs-base);">📋 Recent Attendance Sessions</h3>
+          <h3 style="margin:0; font-size:var(--fs-base);">Recent Attendance Sessions</h3>
           <span style="font-size:11px; color:var(--c-text-muted);" id="recent-sessions-count">0 sessions</span>
         </div>
         <div class="table-responsive" style="max-height:240px; overflow-y:auto;">

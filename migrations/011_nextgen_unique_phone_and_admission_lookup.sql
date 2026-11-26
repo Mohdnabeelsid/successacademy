@@ -6,14 +6,23 @@
 -- 1. Enforces strict uniqueness of phone numbers per NEXTGEN session in attendance.
 --    Eliminates multiple entries for the same student/phone number.
 -- 2. Adds admission_number and is_success_student columns to nextgen_attendees.
--- 3. Provides secure lookup_student_for_nextgen() RPC for instant auto-fill
---    on public /nextgen check-in page without compromising sensitive data.
+-- 3. Adds public RLS policies for nextgen_attendees and nextgen_sessions so
+--    anonymous public check-in never triggers "row violates row-level security policy".
+-- 4. Provides secure lookup_student_for_nextgen() RPC for instant auto-fill
+--    on public /pages/nextgen-checkin page without compromising sensitive data.
+-- 5. Provides atomic check_in_nextgen_attendee() RPC (4-arg and 5-arg) that
+--    records check-in idempotently and returns the live Google Meet URL.
 -- ==========================================================================
 
--- 1. Add admission tracking columns to nextgen_attendees if not present
+-- 1. Add admission tracking columns and update class range to 5-12 if needed
 ALTER TABLE public.nextgen_attendees
   ADD COLUMN IF NOT EXISTS admission_number TEXT,
   ADD COLUMN IF NOT EXISTS is_success_student BOOLEAN DEFAULT false;
+
+-- Expand allowed classes to 5-12 to cover all Success Academy students
+ALTER TABLE public.nextgen_attendees DROP CONSTRAINT IF EXISTS nextgen_attendees_class_level_check;
+ALTER TABLE public.nextgen_attendees
+  ADD CONSTRAINT nextgen_attendees_class_level_check CHECK (class_level IN (5, 6, 7, 8, 9, 10, 11, 12));
 
 CREATE INDEX IF NOT EXISTS idx_nextgen_attendees_admission_no
   ON public.nextgen_attendees(admission_number);
@@ -24,7 +33,7 @@ DELETE FROM public.nextgen_attendees a
 WHERE a.id NOT IN (
   SELECT DISTINCT ON (session_id, phone_normalized) id
   FROM public.nextgen_attendees
-  ORDER BY session_id, phone_normalized, submitted_at DESC
+  ORDER BY session_id, phone_normalized, submitted_at DESC NULLS LAST
 );
 
 -- 3. Replace old non-unique / multi-column index with strict phone-per-session uniqueness
@@ -34,9 +43,10 @@ DROP INDEX IF EXISTS idx_nextgen_attendee_phone_unique;
 CREATE UNIQUE INDEX idx_nextgen_attendee_phone_unique 
   ON public.nextgen_attendees(session_id, phone_normalized);
 
--- 4. Ensure Public RLS Policies exist for nextgen_attendees
--- Allows students to submit check-in and update their attendance without RLS rejection
+-- 4. Ensure Public RLS Policies exist for nextgen_attendees & nextgen_sessions
+-- Eliminates "new row violates row-level security policy for table nextgen_attendees"
 ALTER TABLE public.nextgen_attendees ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.nextgen_sessions ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public check-in insert nextgen attendees" ON public.nextgen_attendees;
 CREATE POLICY "Public check-in insert nextgen attendees"
@@ -57,8 +67,15 @@ CREATE POLICY "Public check-in select nextgen attendees"
   TO anon, authenticated
   USING (true);
 
+-- Allow public read of live and scheduled NEXTGEN sessions
+DROP POLICY IF EXISTS "Public read live nextgen sessions" ON public.nextgen_sessions;
+CREATE POLICY "Public read live nextgen sessions"
+  ON public.nextgen_sessions FOR SELECT
+  TO anon, authenticated
+  USING (status IN ('live', 'scheduled'));
+
 -- 5. Secure RPC: Lookup student by Admission Number for quick NEXTGEN Check-In
--- Allows public students on /nextgen to auto-fetch their details safely
+-- Allows public students on /nextgen-checkin to auto-fetch their details safely
 -- Returns ONLY safe identification fields (name, class, branch, phone)
 -- Robust against all variations: SA2026047, SA-2026047, 2026047, sa-2026047, etc.
 CREATE OR REPLACE FUNCTION public.lookup_student_for_nextgen(p_admission_no TEXT)
@@ -86,8 +103,7 @@ BEGIN
   SELECT id, name, class, branch, phone, admission_number
   INTO v_student
   FROM public.students
-  WHERE COALESCE(login_disabled, false) = false
-    AND (
+  WHERE (
       -- Exact case-insensitive match
       LOWER(TRIM(admission_number)) = LOWER(v_raw)
       -- Alphanumeric match (e.g. user entered SA2026047, DB has SA-2026047)
@@ -150,7 +166,6 @@ DECLARE
   v_clean_adm TEXT;
   v_is_success BOOLEAN := false;
   v_attendee_id UUID;
-  v_existing_id UUID;
 BEGIN
   -- 1. Validate student name
   v_clean_name := TRIM(COALESCE(p_student_name, ''));
@@ -158,9 +173,9 @@ BEGIN
     RAISE EXCEPTION 'Student name must be at least 2 characters long.';
   END IF;
 
-  -- 2. Validate class level
-  IF p_class_level NOT IN (8, 9, 10, 11, 12) THEN
-    RAISE EXCEPTION 'Class must be between 8 and 12.';
+  -- 2. Validate class level (classes 5 to 12)
+  IF p_class_level NOT IN (5, 6, 7, 8, 9, 10, 11, 12) THEN
+    RAISE EXCEPTION 'Class must be between 5 and 12.';
   END IF;
 
   -- 3. Validate school name
@@ -245,4 +260,12 @@ BEGIN
 END;
 $$;
 
+-- Drop the legacy 4-arg function completely so PostgREST has exactly ONE function:
+-- public.check_in_nextgen_attendee(p_student_name, p_class_level, p_school_name, p_phone, p_admission_number DEFAULT NULL)
+-- This completely eliminates HTTP 300 / PGRST203 candidate function ambiguity.
+DROP FUNCTION IF EXISTS public.check_in_nextgen_attendee(TEXT, INTEGER, TEXT, TEXT);
+
 GRANT EXECUTE ON FUNCTION public.check_in_nextgen_attendee(TEXT, INTEGER, TEXT, TEXT, TEXT) TO anon, authenticated;
+
+-- Refresh Supabase PostgREST schema cache immediately
+NOTIFY pgrst, 'reload schema';
